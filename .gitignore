@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Nuxt / Nitro
+.nuxt/
+.output/
+dist/
+.nitro/
+.cache/
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+
+# Local Storage (receipts, documents, imports, backups)
+storage/receipts/**
+storage/documents/**
+storage/imports/**
+storage/backups/**
+!storage/**/.gitkeep
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test coverage
+coverage/

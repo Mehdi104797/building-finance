@@ -1,0 +1,42 @@
+{
+  "name": "building-finance",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "سامانه محلی مدیریت مالی ساختمان مسکونی (Nuxt 4 + PostgreSQL + Prisma)",
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1 --port 3000",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "preview": "nuxt preview --host 127.0.0.1 --port 3000",
+    "postinstall": "nuxt prepare",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "^5.2.5",
+    "@iconify-json/lucide": "^1.2.40",
+    "@nuxt/ui": "4.13.3",
+    "@prisma/client": "6.19.3",
+    "adm-zip": "^0.5.16",
+    "archiver": "^7.0.1",
+    "exceljs": "^4.4.0",
+    "jalaali-js": "^1.2.8",
+    "node-cron": "^3.0.3",
+    "nuxt": "4.7.1",
+    "playwright-core": "^1.51.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3",
+    "vitest": "^3.1.0"
+  }
+}

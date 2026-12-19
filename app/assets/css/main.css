@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --color-brand-50: #eef7f6;
+  --color-brand-100: #d5ebe8;
+  --color-brand-500: #0f766e;
+  --color-brand-600: #0d625c;
+  --color-brand-700: #0b4f4a;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  direction: rtl;
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* اعداد هم‌عرض در جداول و مبالغ مالی */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

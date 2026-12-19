@@ -1,0 +1,732 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================
+// Enums
+// =========================
+
+enum UnitStatus {
+  ACTIVE
+  VACANT
+  INACTIVE
+}
+
+enum UnitPartyRole {
+  OWNER
+  RESIDENT
+  TENANT
+  REPRESENTATIVE
+}
+
+enum ResponsiblePartyType {
+  OWNER
+  RESIDENT
+}
+
+enum FiscalPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum AccountType {
+  CASH
+  BANK
+  OTHER
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  ADJUSTMENT
+}
+
+enum TransactionDirection {
+  IN
+  OUT
+  NEUTRAL
+}
+
+enum TransactionSourceType {
+  UNIT_PAYMENT
+  MISC_INCOME
+  BUILDING_EXPENSE
+  INTERNAL_TRANSFER
+  OPENING_CREDIT
+  MANUAL_ADJUSTMENT
+}
+
+enum TransactionStatus {
+  DRAFT
+  UNPAID
+  POSTED
+  VOIDED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD_TO_CARD
+  BANK_TRANSFER
+  OTHER
+}
+
+enum ChargeType {
+  MONTHLY_CHARGE
+  OPENING_DEBT
+  SPECIAL_ASSESSMENT
+  PENALTY
+  OTHER
+}
+
+enum ChargeStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum AllocationStatus {
+  ACTIVE
+  VOIDED
+}
+
+enum ReceiptType {
+  INTERNAL
+  EXTERNAL
+}
+
+enum DocumentRole {
+  RECEIPT
+  GENERATED_PDF
+  GENERATED_PNG
+  INVOICE
+  CONTRACT
+  OTHER
+}
+
+enum MaintenanceStatus {
+  NEW
+  REVIEWING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BackupStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  RESTORED
+}
+
+enum ImportType {
+  UNITS
+  PERSONS
+  CHARGES
+  PAYMENTS
+  EXPENSES
+  INCOMES
+}
+
+enum ImportStatus {
+  PREVIEW
+  COMPLETED
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+// =========================
+// 1. Building
+// =========================
+
+model Building {
+  id                  String    @id @default(uuid()) @db.Uuid
+  name                String
+  address             String?
+  floorsCount         Int       @default(1) @map("floors_count")
+  unitsCount          Int       @default(0) @map("units_count")
+  managerName         String?   @map("manager_name")
+  managerPhone        String?   @map("manager_phone")
+  contactEmail        String?   @map("contact_email")
+  description         String?
+  stampDocumentId     String?   @map("stamp_document_id") @db.Uuid
+  signatureDocumentId String?   @map("signature_document_id") @db.Uuid
+  isActive            Boolean   @default(true) @map("is_active")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  stampDocument     Document?           @relation("BuildingStamp", fields: [stampDocumentId], references: [id], onDelete: SetNull)
+  signatureDocument Document?           @relation("BuildingSignature", fields: [signatureDocumentId], references: [id], onDelete: SetNull)
+  units             Unit[]
+  fiscalPeriods     FiscalPeriod[]
+  accounts          FinancialAccount[]
+  categories        FinancialCategory[]
+  transactions      Transaction[]
+  receipts          Receipt[]
+  maintenanceTasks  MaintenanceTask[]
+  settings          AppSetting[]
+
+  @@map("buildings")
+}
+
+// =========================
+// 2. Unit
+// =========================
+
+model Unit {
+  id           String     @id @default(uuid()) @db.Uuid
+  buildingId   String     @map("building_id") @db.Uuid
+  unitNumber   String     @map("unit_number")
+  floor        Int
+  areaSqm      Decimal?   @map("area_sqm") @db.Decimal(8, 2)
+  parkingCount Int        @default(0) @map("parking_count")
+  storageCount Int        @default(0) @map("storage_count")
+  status       UnitStatus @default(ACTIVE)
+  description  String?
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  building         Building          @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  parties          UnitParty[]
+  charges          UnitCharge[]
+  transactions     Transaction[]
+  receipts         Receipt[]
+  maintenanceTasks MaintenanceTask[]
+
+  @@index([buildingId, floor])
+  @@index([buildingId, status])
+  @@map("units")
+}
+
+// =========================
+// 3. Person
+// =========================
+
+model Person {
+  id             String    @id @default(uuid()) @db.Uuid
+  fullName       String    @map("full_name")
+  phone          String?
+  secondaryPhone String?   @map("secondary_phone")
+  description    String?
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  unitParties  UnitParty[]
+  transactions Transaction[]
+
+  @@index([fullName])
+  @@index([phone])
+  @@map("persons")
+}
+
+// =========================
+// 4. UnitParty
+// =========================
+
+model UnitParty {
+  id          String        @id @default(uuid()) @db.Uuid
+  unitId      String        @map("unit_id") @db.Uuid
+  personId    String        @map("person_id") @db.Uuid
+  role        UnitPartyRole
+  startDate   DateTime      @map("start_date") @db.Date
+  endDate     DateTime?     @map("end_date") @db.Date
+  isPrimary   Boolean       @default(false) @map("is_primary")
+  description String?
+  isActive    Boolean       @default(true) @map("is_active")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@index([unitId, role, endDate])
+  @@index([personId, isActive])
+  @@map("unit_parties")
+}
+
+// =========================
+// 5. FiscalPeriod
+// =========================
+
+model FiscalPeriod {
+  id                      String             @id @default(uuid()) @db.Uuid
+  buildingId              String             @map("building_id") @db.Uuid
+  year                    Int
+  month                   Int
+  title                   String
+  startDate               DateTime           @map("start_date") @db.Date
+  endDate                 DateTime           @map("end_date") @db.Date
+  status                  FiscalPeriodStatus @default(OPEN)
+  closedAt                DateTime?          @map("closed_at") @db.Timestamptz(3)
+  closingNotes            String?            @map("closing_notes")
+  closingSnapshot         Json?              @map("closing_snapshot")
+  closingReportDocumentId String?            @map("closing_report_document_id") @db.Uuid
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  building              Building      @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  closingReportDocument Document?     @relation("ClosingReport", fields: [closingReportDocumentId], references: [id], onDelete: SetNull)
+  charges               UnitCharge[]
+  transactions          Transaction[]
+
+  @@unique([buildingId, year, month])
+  @@index([buildingId, status])
+  @@index([startDate, endDate])
+  @@map("fiscal_periods")
+}
+
+// =========================
+// 6. FinancialAccount
+// =========================
+
+model FinancialAccount {
+  id               String      @id @default(uuid()) @db.Uuid
+  buildingId       String      @map("building_id") @db.Uuid
+  title            String
+  type             AccountType
+  bankName         String?     @map("bank_name")
+  accountNumber    String?     @map("account_number")
+  cardNumberMasked String?     @map("card_number_masked")
+  openingBalance   BigInt      @default(0) @map("opening_balance")
+  openingDate      DateTime    @map("opening_date") @db.Date
+  description      String?
+  isActive         Boolean     @default(true) @map("is_active")
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  building      Building              @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  transactions  Transaction[]
+  transfersFrom TransactionTransfer[] @relation("TransferFromAccount")
+  transfersTo   TransactionTransfer[] @relation("TransferToAccount")
+
+  @@index([buildingId, type, isActive])
+  @@map("financial_accounts")
+}
+
+// =========================
+// 7. FinancialCategory
+// =========================
+
+model FinancialCategory {
+  id         String       @id @default(uuid()) @db.Uuid
+  buildingId String       @map("building_id") @db.Uuid
+  name       String
+  code       String?
+  type       CategoryType
+  isSystem   Boolean      @default(false) @map("is_system")
+  sortOrder  Int          @default(0) @map("sort_order")
+  isActive   Boolean      @default(true) @map("is_active")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  building     Building      @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  transactions Transaction[]
+
+  @@index([buildingId, type, isActive])
+  @@map("financial_categories")
+}
+
+// =========================
+// 8. Transaction (Central Ledger)
+// =========================
+
+model Transaction {
+  id                    String                @id @default(uuid()) @db.Uuid
+  buildingId            String                @map("building_id") @db.Uuid
+  transactionNumber     String                @unique @map("transaction_number")
+  type                  TransactionType
+  sourceType            TransactionSourceType @map("source_type")
+  direction             TransactionDirection
+  status                TransactionStatus     @default(DRAFT)
+  amount                BigInt
+  affectsAccountBalance Boolean               @default(true) @map("affects_account_balance")
+  occurredAt            DateTime              @map("occurred_at") @db.Date
+  paidAt                DateTime?             @map("paid_at") @db.Date
+  fiscalPeriodId        String                @map("fiscal_period_id") @db.Uuid
+  accountId             String?               @map("account_id") @db.Uuid
+  categoryId            String?               @map("category_id") @db.Uuid
+  unitId                String?               @map("unit_id") @db.Uuid
+  personId              String?               @map("person_id") @db.Uuid
+  counterpartyName      String?               @map("counterparty_name")
+  payerRole             ResponsiblePartyType? @map("payer_role")
+  paymentMethod         PaymentMethod?        @map("payment_method")
+  trackingNumber        String?               @map("tracking_number")
+  title                 String
+  description           String?
+  maintenanceTaskId     String?               @map("maintenance_task_id") @db.Uuid
+  correctsTransactionId String?               @map("corrects_transaction_id") @db.Uuid
+  importBatchId         String?               @map("import_batch_id") @db.Uuid
+  postedAt              DateTime?             @map("posted_at") @db.Timestamptz(3)
+  voidedAt              DateTime?             @map("voided_at") @db.Timestamptz(3)
+  voidReason            String?               @map("void_reason")
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt             DateTime?             @map("deleted_at") @db.Timestamptz(3)
+
+  building            Building              @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  fiscalPeriod        FiscalPeriod          @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict)
+  account             FinancialAccount?     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  category            FinancialCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  unit                Unit?                 @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  person              Person?               @relation(fields: [personId], references: [id], onDelete: SetNull)
+  maintenanceTask     MaintenanceTask?      @relation(fields: [maintenanceTaskId], references: [id], onDelete: SetNull)
+  correctsTransaction Transaction?          @relation("TransactionCorrection", fields: [correctsTransactionId], references: [id], onDelete: SetNull)
+  correctedBy         Transaction[]         @relation("TransactionCorrection")
+  importBatch         ImportBatch?          @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  transfer            TransactionTransfer?
+  allocations         PaymentAllocation[]
+  receipts            Receipt[]
+  documents           TransactionDocument[]
+
+  @@index([buildingId, fiscalPeriodId, status, type])
+  @@index([accountId, status, paidAt])
+  @@index([unitId, sourceType, status])
+  @@index([categoryId, status, occurredAt])
+  @@index([status, occurredAt])
+  @@index([trackingNumber])
+  @@map("transactions")
+}
+
+// =========================
+// 9. UnitCharge
+// =========================
+
+model UnitCharge {
+  id                   String               @id @default(uuid()) @db.Uuid
+  unitId               String               @map("unit_id") @db.Uuid
+  fiscalPeriodId       String               @map("fiscal_period_id") @db.Uuid
+  chargeType           ChargeType           @default(MONTHLY_CHARGE) @map("charge_type")
+  responsiblePartyType ResponsiblePartyType @default(RESIDENT) @map("responsible_party_type")
+  amount               BigInt
+  dueDate              DateTime             @map("due_date") @db.Date
+  status               ChargeStatus         @default(ACTIVE)
+  description          String?
+  importBatchId        String?              @map("import_batch_id") @db.Uuid
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt            DateTime?            @map("deleted_at") @db.Timestamptz(3)
+
+  unit         Unit                @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  fiscalPeriod FiscalPeriod        @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict)
+  importBatch  ImportBatch?        @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  allocations  PaymentAllocation[]
+
+  @@index([unitId, status, dueDate])
+  @@index([fiscalPeriodId, status, responsiblePartyType])
+  @@map("unit_charges")
+}
+
+// =========================
+// 10. PaymentAllocation
+// =========================
+
+model PaymentAllocation {
+  id              String           @id @default(uuid()) @db.Uuid
+  transactionId   String           @map("transaction_id") @db.Uuid
+  unitChargeId    String           @map("unit_charge_id") @db.Uuid
+  allocatedAmount BigInt           @map("allocated_amount")
+  status          AllocationStatus @default(ACTIVE)
+  allocatedAt     DateTime         @default(now()) @map("allocated_at") @db.Timestamptz(3)
+  voidedAt        DateTime?        @map("voided_at") @db.Timestamptz(3)
+  note            String?
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  unitCharge  UnitCharge  @relation(fields: [unitChargeId], references: [id], onDelete: Restrict)
+
+  @@index([transactionId, status])
+  @@index([unitChargeId, status])
+  @@map("payment_allocations")
+}
+
+// =========================
+// 11. TransactionTransfer
+// =========================
+
+model TransactionTransfer {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @unique @map("transaction_id") @db.Uuid
+  fromAccountId String   @map("from_account_id") @db.Uuid
+  toAccountId   String   @map("to_account_id") @db.Uuid
+  amount        BigInt
+  description   String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  transaction Transaction      @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  fromAccount FinancialAccount @relation("TransferFromAccount", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccount   FinancialAccount @relation("TransferToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+  @@map("transaction_transfers")
+}
+
+// =========================
+// 12. Receipt
+// =========================
+
+model Receipt {
+  id                 String         @id @default(uuid()) @db.Uuid
+  buildingId         String         @map("building_id") @db.Uuid
+  receiptNumber      String         @unique @map("receipt_number")
+  type               ReceiptType
+  transactionId      String?        @map("transaction_id") @db.Uuid
+  unitId             String?        @map("unit_id") @db.Uuid
+  issuedAt           DateTime       @map("issued_at") @db.Date
+  payerName          String         @map("payer_name")
+  receiverName       String         @map("receiver_name")
+  amount             BigInt
+  amountInWords      String         @map("amount_in_words")
+  subject            String
+  paymentMethod      PaymentMethod? @map("payment_method")
+  trackingNumber     String?        @map("tracking_number")
+  description        String?
+  fileDocumentId     String?        @map("file_document_id") @db.Uuid
+  pdfDocumentId      String?        @map("pdf_document_id") @db.Uuid
+  pngDocumentId      String?        @map("png_document_id") @db.Uuid
+  reissueOfReceiptId String?        @map("reissue_of_receipt_id") @db.Uuid
+  isActive           Boolean        @default(true) @map("is_active")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  building     Building     @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  transaction  Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  unit         Unit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  fileDocument Document?    @relation("ReceiptExternalFile", fields: [fileDocumentId], references: [id], onDelete: SetNull)
+  pdfDocument  Document?    @relation("ReceiptPdf", fields: [pdfDocumentId], references: [id], onDelete: SetNull)
+  pngDocument  Document?    @relation("ReceiptPng", fields: [pngDocumentId], references: [id], onDelete: SetNull)
+  reissueOf    Receipt?     @relation("ReceiptReissue", fields: [reissueOfReceiptId], references: [id], onDelete: SetNull)
+  reissues     Receipt[]    @relation("ReceiptReissue")
+
+  @@index([type, issuedAt])
+  @@index([transactionId])
+  @@index([unitId])
+  @@index([trackingNumber])
+  @@map("receipts")
+}
+
+// =========================
+// 13. Document
+// =========================
+
+model Document {
+  id           String    @id @default(uuid()) @db.Uuid
+  originalName String    @map("original_name")
+  storedName   String    @unique @map("stored_name")
+  relativePath String    @unique @map("relative_path")
+  mimeType     String    @map("mime_type")
+  extension    String
+  sizeBytes    BigInt    @map("size_bytes")
+  sha256       String    @db.Char(64)
+  category     String
+  title        String?
+  description  String?
+  documentDate DateTime? @map("document_date") @db.Date
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  buildingStamps       Building[]            @relation("BuildingStamp")
+  buildingSignatures   Building[]            @relation("BuildingSignature")
+  closingReports       FiscalPeriod[]        @relation("ClosingReport")
+  receiptExternalFiles Receipt[]             @relation("ReceiptExternalFile")
+  receiptPdfs          Receipt[]             @relation("ReceiptPdf")
+  receiptPngs          Receipt[]             @relation("ReceiptPng")
+  transactions         TransactionDocument[]
+  maintenanceTasks     MaintenanceDocument[]
+
+  @@index([category, documentDate])
+  @@index([sha256])
+  @@map("documents")
+}
+
+// =========================
+// 14. TransactionDocument
+// =========================
+
+model TransactionDocument {
+  id            String       @id @default(uuid()) @db.Uuid
+  transactionId String       @map("transaction_id") @db.Uuid
+  documentId    String       @map("document_id") @db.Uuid
+  role          DocumentRole @default(OTHER)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  document    Document    @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([transactionId, documentId, role])
+  @@index([documentId])
+  @@map("transaction_documents")
+}
+
+// =========================
+// 15. MaintenanceTask
+// =========================
+
+model MaintenanceTask {
+  id            String            @id @default(uuid()) @db.Uuid
+  buildingId    String            @map("building_id") @db.Uuid
+  unitId        String?           @map("unit_id") @db.Uuid
+  title         String
+  description   String?
+  reportedAt    DateTime          @map("reported_at") @db.Date
+  assigneeName  String?           @map("assignee_name")
+  status        MaintenanceStatus @default(NEW)
+  estimatedCost BigInt?           @map("estimated_cost")
+  finalCost     BigInt?           @map("final_cost")
+  completedAt   DateTime?         @map("completed_at") @db.Date
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  building     Building              @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  unit         Unit?                 @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+  documents    MaintenanceDocument[]
+
+  @@index([buildingId, status, reportedAt])
+  @@map("maintenance_tasks")
+}
+
+// =========================
+// 16. AuditLog
+// =========================
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  action     String
+  summary    String
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// =========================
+// 17. AppSetting
+// =========================
+
+model AppSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  buildingId  String?  @map("building_id") @db.Uuid
+  key         String
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  building Building? @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([buildingId, key])
+  @@map("app_settings")
+}
+
+// =========================
+// 18. BackupLog
+// =========================
+
+model BackupLog {
+  id              String       @id @default(uuid()) @db.Uuid
+  fileName        String       @map("file_name")
+  filePath        String       @map("file_path")
+  sizeBytes       BigInt?      @map("size_bytes")
+  sha256          String?      @db.Char(64)
+  type            String
+  status          BackupStatus
+  includesDb      Boolean      @default(true) @map("includes_db")
+  includesStorage Boolean      @default(true) @map("includes_storage")
+  errorMessage    String?      @map("error_message")
+  startedAt       DateTime     @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt     DateTime?    @map("completed_at") @db.Timestamptz(3)
+  restoredAt      DateTime?    @map("restored_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, startedAt])
+  @@map("backup_logs")
+}
+
+// =========================
+// 19. ImportBatch
+// =========================
+
+model ImportBatch {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        ImportType
+  fileName    String       @map("file_name")
+  fileSha256  String       @map("file_sha256") @db.Char(64)
+  status      ImportStatus
+  totalRows   Int          @default(0) @map("total_rows")
+  successRows Int          @default(0) @map("success_rows")
+  skippedRows Int          @default(0) @map("skipped_rows")
+  errorRows   Int          @default(0) @map("error_rows")
+  report      Json?
+  importedAt  DateTime?    @map("imported_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  transactions Transaction[]
+  charges      UnitCharge[]
+
+  @@index([type, status, createdAt])
+  @@index([fileSha256])
+  @@map("import_batches")
+}
+
+// =========================
+// 20. MaintenanceDocument (Helper M:N)
+// =========================
+
+model MaintenanceDocument {
+  id                String   @id @default(uuid()) @db.Uuid
+  maintenanceTaskId String   @map("maintenance_task_id") @db.Uuid
+  documentId        String   @map("document_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  maintenanceTask MaintenanceTask @relation(fields: [maintenanceTaskId], references: [id], onDelete: Restrict)
+  document        Document        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([maintenanceTaskId, documentId])
+  @@index([documentId])
+  @@map("maintenance_documents")
+}
+
+// =========================
+// 21. DocumentSequence (Atomic Numbering)
+// =========================
+
+model DocumentSequence {
+  id         String   @id @default(uuid()) @db.Uuid
+  prefix     String
+  fiscalYear Int      @map("fiscal_year")
+  lastValue  Int      @default(0) @map("last_value")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([prefix, fiscalYear])
+  @@map("document_sequences")
+}
