@@ -2,11 +2,11 @@ import prisma from '../utils/prisma.js'
 import { accountRepository } from '../repositories/account.repository.js'
 import { chargeService } from './charge.service.js'
 import { getPrimaryBuildingOrThrow } from './context.service.js'
-import { toJalaliParts, getJalaliMonthRangeUtc } from '../../shared/utils/jalali.js'
+import { toJalaliParts, getJalaliMonthRangeUtc } from '#shared/utils/jalali.js'
 
 export const reportService = {
   /**
-   * آمار زنده داشبورد — تمام اعداد از PostgreSQL محاسبه می‌شوند
+   * Ø¢Ù…Ø§Ø± Ø²Ù†Ø¯Ù‡ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ â€” ØªÙ…Ø§Ù… Ø§Ø¹Ø¯Ø§Ø¯ Ø§Ø² PostgreSQL Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯
    */
   async getDashboardSummary() {
     const building = await getPrimaryBuildingOrThrow()
@@ -126,7 +126,7 @@ export const reportService = {
   },
 
   /**
-   * گزارش ماهانه شامل موجودی ابتدا و پایان ماه و تفکیک پرداخت واحدها از سایر درآمدها
+   * Ú¯Ø²Ø§Ø±Ø´ Ù…Ø§Ù‡Ø§Ù†Ù‡ Ø´Ø§Ù…Ù„ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø§Ø¨ØªØ¯Ø§ Ùˆ Ù¾Ø§ÛŒØ§Ù† Ù…Ø§Ù‡ Ùˆ ØªÙÚ©ÛŒÚ© Ù¾Ø±Ø¯Ø§Ø®Øª ÙˆØ§Ø­Ø¯Ù‡Ø§ Ø§Ø² Ø³Ø§ÛŒØ± Ø¯Ø±Ø¢Ù…Ø¯Ù‡Ø§
    */
   async getMonthlyReport(year, month) {
     const building = await getPrimaryBuildingOrThrow()
@@ -248,19 +248,19 @@ export const reportService = {
       accounts: accountDetails,
       expensesByCategory: expensesByCat.map((g) => ({
         categoryId: g.categoryId,
-        categoryName: catMap[g.categoryId]?.name || 'بدون دسته‌بندی',
+        categoryName: catMap[g.categoryId]?.name || 'Ø¨Ø¯ÙˆÙ† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ',
         amount: BigInt(g._sum.amount || 0n)
       })),
       incomesByCategory: incomeByCat.map((g) => ({
         categoryId: g.categoryId,
-        categoryName: catMap[g.categoryId]?.name || 'بدون دسته‌بندی',
+        categoryName: catMap[g.categoryId]?.name || 'Ø¨Ø¯ÙˆÙ† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ',
         amount: BigInt(g._sum.amount || 0n)
       }))
     }
   },
 
   /**
-   * گزارش بدهکاران و بستانکاران تمام واحدها (کلی و تفکیک مالک/ساکن)
+   * Ú¯Ø²Ø§Ø±Ø´ Ø¨Ø¯Ù‡Ú©Ø§Ø±Ø§Ù† Ùˆ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±Ø§Ù† ØªÙ…Ø§Ù… ÙˆØ§Ø­Ø¯Ù‡Ø§ (Ú©Ù„ÛŒ Ùˆ ØªÙÚ©ÛŒÚ© Ù…Ø§Ù„Ú©/Ø³Ø§Ú©Ù†)
    */
   async getUnitsBalanceReport() {
     const building = await getPrimaryBuildingOrThrow()

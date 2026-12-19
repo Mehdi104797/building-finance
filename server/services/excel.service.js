@@ -4,11 +4,11 @@ import { computeSha256 } from '../utils/storage.js'
 import { getPrimaryBuildingOrThrow } from './context.service.js'
 import { writeAuditLog } from '../utils/audit.js'
 import { AppError } from '../utils/errors.js'
-import { formatMoney, parseBigIntRial } from '../../shared/utils/money.js'
-import { formatJalali } from '../../shared/utils/jalali.js'
+import { formatMoney, parseBigIntRial } from '#shared/utils/money.js'
+import { formatJalali } from '#shared/utils/jalali.js'
 
 /**
- * خنثی‌سازی Formula Injection در خروجی Excel
+ * Ø®Ù†Ø«ÛŒâ€ŒØ³Ø§Ø²ÛŒ Formula Injection Ø¯Ø± Ø®Ø±ÙˆØ¬ÛŒ Excel
  */
 function safeExcelCell(value) {
   if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value)) {
@@ -19,11 +19,11 @@ function safeExcelCell(value) {
 
 export const excelService = {
   /**
-   * تولید فایل Excel راست‌به‌چپ (RTL) از یک مجموعه داده جدولی
+   * ØªÙˆÙ„ÛŒØ¯ ÙØ§ÛŒÙ„ Excel Ø±Ø§Ø³Øªâ€ŒØ¨Ù‡â€ŒÚ†Ù¾ (RTL) Ø§Ø² ÛŒÚ© Ù…Ø¬Ù…ÙˆØ¹Ù‡ Ø¯Ø§Ø¯Ù‡ Ø¬Ø¯ÙˆÙ„ÛŒ
    */
-  async buildRtlWorkbookBuffer({ sheetName = 'گزارش', title = '', columns, rows }) {
+  async buildRtlWorkbookBuffer({ sheetName = 'Ú¯Ø²Ø§Ø±Ø´', title = '', columns, rows }) {
     const workbook = new ExcelJS.Workbook()
-    workbook.creator = 'سامانه مدیریت مالی ساختمان'
+    workbook.creator = 'Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø§Ù„ÛŒ Ø³Ø§Ø®ØªÙ…Ø§Ù†'
     workbook.created = new Date()
 
     const sheet = workbook.addWorksheet(sheetName.slice(0, 31), {
@@ -72,7 +72,7 @@ export const excelService = {
   },
 
   /**
-   * بررسی و پیش‌نمایش فایل Excel قبل از ورود به دیتابیس
+   * Ø¨Ø±Ø±Ø³ÛŒ Ùˆ Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ ÙØ§ÛŒÙ„ Excel Ù‚Ø¨Ù„ Ø§Ø² ÙˆØ±ÙˆØ¯ Ø¨Ù‡ Ø¯ÛŒØªØ§Ø¨ÛŒØ³
    */
   async previewImport(buffer, type, fileName = 'import.xlsx') {
     const fileSha256 = computeSha256(buffer)
@@ -84,11 +84,11 @@ export const excelService = {
     try {
       await workbook.xlsx.load(buffer)
     } catch {
-      throw new AppError('INVALID_EXCEL', 'فایل ارسال‌شده یک فایل معتبر Excel (.xlsx) نیست.', 400)
+      throw new AppError('INVALID_EXCEL', 'ÙØ§ÛŒÙ„ Ø§Ø±Ø³Ø§Ù„â€ŒØ´Ø¯Ù‡ ÛŒÚ© ÙØ§ÛŒÙ„ Ù…Ø¹ØªØ¨Ø± Excel (.xlsx) Ù†ÛŒØ³Øª.', 400)
     }
 
     const sheet = workbook.worksheets[0]
-    if (!sheet) throw new AppError('EMPTY_EXCEL', 'شیت اول فایل Excel خالی است.', 400)
+    if (!sheet) throw new AppError('EMPTY_EXCEL', 'Ø´ÛŒØª Ø§ÙˆÙ„ ÙØ§ÛŒÙ„ Excel Ø®Ø§Ù„ÛŒ Ø§Ø³Øª.', 400)
 
     const headers = []
     sheet.getRow(1).eachCell((cell, colNumber) => {
@@ -143,7 +143,7 @@ export const excelService = {
       entityType: 'ImportBatch',
       entityId: batch.id,
       action: 'IMPORT',
-      summary: `ورود Excel (${type}): ${successRows} موفق، ${skippedRows} تکراری، ${errorRows} خطا`
+      summary: `ÙˆØ±ÙˆØ¯ Excel (${type}): ${successRows} Ù…ÙˆÙÙ‚ØŒ ${skippedRows} ØªÚ©Ø±Ø§Ø±ÛŒØŒ ${errorRows} Ø®Ø·Ø§`
     })
     return batch
   },

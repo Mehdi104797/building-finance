@@ -1,6 +1,6 @@
-import { formatMoney, toPersianDigits } from '../../shared/utils/money.js'
-import { formatJalali } from '../../shared/utils/jalali.js'
-import { PAYMENT_METHOD_LABELS } from '../../shared/constants/index.js'
+import { formatMoney, toPersianDigits } from '#shared/utils/money.js'
+import { formatJalali } from '#shared/utils/jalali.js'
+import { PAYMENT_METHOD_LABELS } from '#shared/constants/index.js'
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -12,8 +12,8 @@ function escapeHtml(value) {
 }
 
 /**
- * قالب HTML مشترک برای تولید هر دو خروجی PNG و PDF رسید داخلی
- * هیچ منبع خارجی/اینترنتی در این قالب وجود ندارد.
+ * Ù‚Ø§Ù„Ø¨ HTML Ù…Ø´ØªØ±Ú© Ø¨Ø±Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ù‡Ø± Ø¯Ùˆ Ø®Ø±ÙˆØ¬ÛŒ PNG Ùˆ PDF Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ
+ * Ù‡ÛŒÚ† Ù…Ù†Ø¨Ø¹ Ø®Ø§Ø±Ø¬ÛŒ/Ø§ÛŒÙ†ØªØ±Ù†ØªÛŒ Ø¯Ø± Ø§ÛŒÙ† Ù‚Ø§Ù„Ø¨ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.
  */
 export function buildInternalReceiptHtml({
   buildingName,
@@ -30,7 +30,7 @@ export function buildInternalReceiptHtml({
   paymentMethod = null,
   trackingNumber = null,
   description = '',
-  footerNote = 'این رسید توسط سامانه مدیریت مالی ساختمان صادر شده است.',
+  footerNote = 'Ø§ÛŒÙ† Ø±Ø³ÛŒØ¯ ØªÙˆØ³Ø· Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø§Ù„ÛŒ Ø³Ø§Ø®ØªÙ…Ø§Ù† ØµØ§Ø¯Ø± Ø´Ø¯Ù‡ Ø§Ø³Øª.',
   displayCurrency = 'TOMAN',
   fontCss = '',
   stampDataUri = null,
@@ -47,7 +47,7 @@ export function buildInternalReceiptHtml({
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <title>رسید ${escapeHtml(receiptNumber)}</title>
+  <title>Ø±Ø³ÛŒØ¯ ${escapeHtml(receiptNumber)}</title>
   <style>
     ${fontCss}
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -216,18 +216,18 @@ export function buildInternalReceiptHtml({
       <div class="header">
         <div class="header-title">
           <h1>${escapeHtml(buildingName)}</h1>
-          <p>رسید رسمی دریافت / پرداخت وجه${buildingAddress ? ' — ' + escapeHtml(buildingAddress) : ''}</p>
+          <p>Ø±Ø³ÛŒØ¯ Ø±Ø³Ù…ÛŒ Ø¯Ø±ÛŒØ§ÙØª / Ù¾Ø±Ø¯Ø§Ø®Øª ÙˆØ¬Ù‡${buildingAddress ? ' â€” ' + escapeHtml(buildingAddress) : ''}</p>
         </div>
         <div class="header-meta">
-          <div>شماره رسید: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
-          <div>تاریخ صدور: <strong>${escapeHtml(dateLabel)}</strong></div>
+          <div>Ø´Ù…Ø§Ø±Ù‡ Ø±Ø³ÛŒØ¯: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
+          <div>ØªØ§Ø±ÛŒØ® ØµØ¯ÙˆØ±: <strong>${escapeHtml(dateLabel)}</strong></div>
         </div>
       </div>
 
       <div class="body">
         <div class="amount-banner">
           <div>
-            <div class="amount-label">مبلغ به حروف</div>
+            <div class="amount-label">Ù…Ø¨Ù„Øº Ø¨Ù‡ Ø­Ø±ÙˆÙ</div>
             <div class="amount-words">${escapeHtml(amountInWords)}</div>
           </div>
           <div class="amount-numbers">
@@ -238,49 +238,49 @@ export function buildInternalReceiptHtml({
 
         <table class="grid">
           <tr>
-            <td class="label">پرداخت‌کننده</td>
+            <td class="label">Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</td>
             <td class="value">${escapeHtml(payerName)}</td>
-            <td class="label">دریافت‌کننده</td>
+            <td class="label">Ø¯Ø±ÛŒØ§ÙØªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</td>
             <td class="value">${escapeHtml(receiverName)}</td>
           </tr>
           <tr>
-            <td class="label">بابت</td>
+            <td class="label">Ø¨Ø§Ø¨Øª</td>
             <td class="value" colspan="3">${escapeHtml(subject)}</td>
           </tr>
           <tr>
-            <td class="label">شماره واحد</td>
-            <td class="value">${unitNumber ? escapeHtml(toPersianDigits(unitNumber)) : '—'}</td>
-            <td class="label">روش پرداخت</td>
+            <td class="label">Ø´Ù…Ø§Ø±Ù‡ ÙˆØ§Ø­Ø¯</td>
+            <td class="value">${unitNumber ? escapeHtml(toPersianDigits(unitNumber)) : 'â€”'}</td>
+            <td class="label">Ø±ÙˆØ´ Ù¾Ø±Ø¯Ø§Ø®Øª</td>
             <td class="value">${escapeHtml(methodLabel)}</td>
           </tr>
           <tr>
-            <td class="label">شماره پیگیری</td>
-            <td class="value" colspan="3">${trackingNumber ? escapeHtml(toPersianDigits(trackingNumber)) : '—'}</td>
+            <td class="label">Ø´Ù…Ø§Ø±Ù‡ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ</td>
+            <td class="value" colspan="3">${trackingNumber ? escapeHtml(toPersianDigits(trackingNumber)) : 'â€”'}</td>
           </tr>
         </table>
 
         <div class="description-box">
-          <strong>توضیحات:</strong> ${description ? escapeHtml(description) : '—'}
+          <strong>ØªÙˆØ¶ÛŒØ­Ø§Øª:</strong> ${description ? escapeHtml(description) : 'â€”'}
         </div>
 
         <div class="signatures">
           <div class="sig-box">
             <div class="sig-area"></div>
-            <div>امضای پرداخت‌کننده</div>
+            <div>Ø§Ù…Ø¶Ø§ÛŒ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</div>
           </div>
           <div class="sig-box">
             <div class="sig-area">
-              ${stampDataUri ? `<img src="${stampDataUri}" alt="مهر ساختمان" />` : ''}
-              ${signatureDataUri ? `<img src="${signatureDataUri}" alt="امضای مدیر" />` : ''}
+              ${stampDataUri ? `<img src="${stampDataUri}" alt="Ù…Ù‡Ø± Ø³Ø§Ø®ØªÙ…Ø§Ù†" />` : ''}
+              ${signatureDataUri ? `<img src="${signatureDataUri}" alt="Ø§Ù…Ø¶Ø§ÛŒ Ù…Ø¯ÛŒØ±" />` : ''}
             </div>
-            <div>مهر و امضای دریافت‌کننده / مدیر ساختمان</div>
+            <div>Ù…Ù‡Ø± Ùˆ Ø§Ù…Ø¶Ø§ÛŒ Ø¯Ø±ÛŒØ§ÙØªâ€ŒÚ©Ù†Ù†Ø¯Ù‡ / Ù…Ø¯ÛŒØ± Ø³Ø§Ø®ØªÙ…Ø§Ù†</div>
           </div>
         </div>
       </div>
 
       <div class="footer">
         <span>${escapeHtml(footerNote)}</span>
-        <span>${buildingPhone ? 'تلفن تماس: ' + escapeHtml(toPersianDigits(buildingPhone)) : 'رسید داخلی'}</span>
+        <span>${buildingPhone ? 'ØªÙ„ÙÙ† ØªÙ…Ø§Ø³: ' + escapeHtml(toPersianDigits(buildingPhone)) : 'Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ'}</span>
       </div>
     </div>
   </div>
