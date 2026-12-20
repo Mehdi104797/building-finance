@@ -2,17 +2,17 @@ import { z } from 'zod'
 import { parseBigIntRial } from '#shared/utils/money.js'
 import { jalaliToUtcDate } from '#shared/utils/jalali.js'
 
-export const uuidSchema = z.string().uuid('Ø´Ù†Ø§Ø³Ù‡ Ù†Ø§Ù…Ø¹ØªØ¨Ø± Ø§Ø³Øª.')
+export const uuidSchema = z.string().uuid('شناسه نامعتبر است.')
 
 /**
- * ØªØ¨Ø¯ÛŒÙ„ ÙˆØ±ÙˆØ¯ÛŒ Ù¾ÙˆÙ„ÛŒ (string | integer number | bigint) Ø¨Ù‡ BigInt Ø±ÛŒØ§Ù„ Ù…Ø«Ø¨Øª
+ * تبدیل ورودی پولی (string | integer number | bigint) به BigInt ریال مثبت
  */
 export const positiveRialSchema = z.union([z.string(), z.number(), z.bigint()])
   .transform((val, ctx) => {
     try {
       const big = parseBigIntRial(val)
       if (big <= 0n) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Ù…Ø¨Ù„Øº Ø¨Ø§ÛŒØ¯ Ø¨Ø²Ø±Ú¯â€ŒØªØ± Ø§Ø² ØµÙØ± Ø¨Ø§Ø´Ø¯.' })
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'مبلغ باید بزرگ‌تر از صفر باشد.' })
         return z.NEVER
       }
       return big
@@ -27,7 +27,7 @@ export const nonNegativeRialSchema = z.union([z.string(), z.number(), z.bigint()
     try {
       const big = parseBigIntRial(val)
       if (big < 0n) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Ù…Ø¨Ù„Øº Ù†Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ø¯ Ù…Ù†ÙÛŒ Ø¨Ø§Ø´Ø¯.' })
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'مبلغ نمی‌تواند منفی باشد.' })
         return z.NEVER
       }
       return big
@@ -38,10 +38,10 @@ export const nonNegativeRialSchema = z.union([z.string(), z.number(), z.bigint()
   })
 
 /**
- * ØªØ§Ø±ÛŒØ® ÙˆØ±ÙˆØ¯ÛŒ: Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ Ø§Ø² ØªØ§Ø±ÛŒØ® ISO Ù…ÛŒÙ„Ø§Ø¯ÛŒ (YYYY-MM-DD) ÛŒØ§ ØªØ§Ø±ÛŒØ® Ø´Ù…Ø³ÛŒ (1405/01/15)
- * Ø®Ø±ÙˆØ¬ÛŒ Ù‡Ù…ÛŒØ´Ù‡ Date Ø¯Ø± UTC 00:00:00 Ø¨Ø±Ø§ÛŒ Ø°Ø®ÛŒØ±Ù‡ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø¯Ø± PostgreSQL Ø§Ø³Øª.
+ * تاریخ ورودی: پشتیبانی از تاریخ ISO میلادی (YYYY-MM-DD) یا تاریخ شمسی (1405/01/15)
+ * خروجی همیشه Date در UTC 00:00:00 برای ذخیره استاندارد در PostgreSQL است.
  */
-export const dateInputSchema = z.string().min(8, 'ØªØ§Ø±ÛŒØ® Ù†Ø§Ù…Ø¹ØªØ¨Ø± Ø§Ø³Øª.').transform((val, ctx) => {
+export const dateInputSchema = z.string().min(8, 'تاریخ نامعتبر است.').transform((val, ctx) => {
   const trimmed = val.trim()
   // ISO YYYY-MM-DD or full ISO timestamp
   const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/)

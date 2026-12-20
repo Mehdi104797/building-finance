@@ -12,8 +12,8 @@ function escapeHtml(value) {
 }
 
 /**
- * Ù‚Ø§Ù„Ø¨ HTML Ù…Ø´ØªØ±Ú© Ø¨Ø±Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ù‡Ø± Ø¯Ùˆ Ø®Ø±ÙˆØ¬ÛŒ PNG Ùˆ PDF Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ
- * Ù‡ÛŒÚ† Ù…Ù†Ø¨Ø¹ Ø®Ø§Ø±Ø¬ÛŒ/Ø§ÛŒÙ†ØªØ±Ù†ØªÛŒ Ø¯Ø± Ø§ÛŒÙ† Ù‚Ø§Ù„Ø¨ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.
+ * قالب HTML مشترک برای تولید هر دو خروجی PNG و PDF رسید داخلی
+ * هیچ منبع خارجی/اینترنتی در این قالب وجود ندارد.
  */
 export function buildInternalReceiptHtml({
   buildingName,
@@ -30,7 +30,7 @@ export function buildInternalReceiptHtml({
   paymentMethod = null,
   trackingNumber = null,
   description = '',
-  footerNote = 'Ø§ÛŒÙ† Ø±Ø³ÛŒØ¯ ØªÙˆØ³Ø· Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø§Ù„ÛŒ Ø³Ø§Ø®ØªÙ…Ø§Ù† ØµØ§Ø¯Ø± Ø´Ø¯Ù‡ Ø§Ø³Øª.',
+  footerNote = 'این رسید توسط سامانه مدیریت مالی ساختمان صادر شده است.',
   displayCurrency = 'TOMAN',
   fontCss = '',
   stampDataUri = null,
@@ -47,9 +47,13 @@ export function buildInternalReceiptHtml({
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <title>Ø±Ø³ÛŒØ¯ ${escapeHtml(receiptNumber)}</title>
+  <title>رسید ${escapeHtml(receiptNumber)}</title>
   <style>
     ${fontCss}
+    @page {
+      size: A5 landscape;
+      margin: 4mm;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
@@ -60,68 +64,72 @@ export function buildInternalReceiptHtml({
       print-color-adjust: exact;
     }
     .page {
-      padding: 16px;
+      padding: 6px;
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .receipt-card {
       width: 100%;
-      max-width: 780px;
-      border: 2px solid #0f766e;
-      border-radius: 12px;
+      max-width: 720px;
+      border: 1.5px solid #0f766e;
+      border-radius: 10px;
       overflow: hidden;
       background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .header {
       background: #0f766e;
       color: #ffffff;
-      padding: 18px 24px;
+      padding: 12px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
     }
     .header-title h1 {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .header-title p {
-      font-size: 12px;
+      font-size: 10.5px;
       opacity: 0.9;
     }
     .header-meta {
       text-align: left;
-      font-size: 12px;
-      line-height: 1.9;
+      font-size: 10.5px;
+      line-height: 1.7;
       background: rgba(255, 255, 255, 0.14);
-      padding: 8px 14px;
-      border-radius: 8px;
+      padding: 5px 10px;
+      border-radius: 6px;
       white-space: nowrap;
     }
     .header-meta strong { font-weight: 700; }
     .body {
-      padding: 20px 24px;
+      padding: 12px 18px;
     }
     .amount-banner {
       background: #eef7f6;
       border: 1px solid #b5ddd8;
-      border-radius: 10px;
-      padding: 14px 18px;
+      border-radius: 8px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 10px;
     }
     .amount-label {
-      font-size: 12px;
+      font-size: 10px;
       color: #0b4f4a;
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
     .amount-words {
-      font-size: 13px;
+      font-size: 11.5px;
       font-weight: 600;
       color: #0f172a;
     }
@@ -130,24 +138,24 @@ export function buildInternalReceiptHtml({
       white-space: nowrap;
     }
     .amount-primary {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 700;
       color: #0f766e;
     }
     .amount-secondary {
-      font-size: 11px;
+      font-size: 10px;
       color: #475569;
-      margin-top: 2px;
+      margin-top: 1px;
     }
     .grid {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
     .grid td {
       border: 1px solid #e2e8f0;
-      padding: 10px 12px;
-      font-size: 13px;
+      padding: 6px 10px;
+      font-size: 11px;
       vertical-align: top;
     }
     .grid td.label {
@@ -164,48 +172,48 @@ export function buildInternalReceiptHtml({
     }
     .description-box {
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 12.5px;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 10.5px;
       color: #334155;
       background: #f8fafc;
-      min-height: 44px;
-      margin-bottom: 18px;
+      min-height: 30px;
+      margin-bottom: 10px;
     }
     .signatures {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding-top: 8px;
-      gap: 24px;
+      padding-top: 4px;
+      gap: 20px;
     }
     .sig-box {
       flex: 1;
       text-align: center;
-      font-size: 12px;
+      font-size: 10.5px;
       color: #475569;
     }
     .sig-area {
-      height: 68px;
+      height: 52px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 6px;
+      gap: 10px;
+      margin-bottom: 4px;
       border-bottom: 1px dashed #94a3b8;
     }
     .sig-area img {
-      max-height: 60px;
-      max-width: 120px;
+      max-height: 46px;
+      max-width: 100px;
       object-fit: contain;
     }
     .footer {
       border-top: 1px solid #e2e8f0;
       background: #f8fafc;
-      padding: 10px 24px;
+      padding: 6px 18px;
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 9.5px;
       color: #64748b;
     }
   </style>
@@ -216,18 +224,18 @@ export function buildInternalReceiptHtml({
       <div class="header">
         <div class="header-title">
           <h1>${escapeHtml(buildingName)}</h1>
-          <p>Ø±Ø³ÛŒØ¯ Ø±Ø³Ù…ÛŒ Ø¯Ø±ÛŒØ§ÙØª / Ù¾Ø±Ø¯Ø§Ø®Øª ÙˆØ¬Ù‡${buildingAddress ? ' â€” ' + escapeHtml(buildingAddress) : ''}</p>
+          <p>رسید رسمی دریافت / پرداخت وجه${buildingAddress ? ' — ' + escapeHtml(buildingAddress) : ''}</p>
         </div>
         <div class="header-meta">
-          <div>Ø´Ù…Ø§Ø±Ù‡ Ø±Ø³ÛŒØ¯: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
-          <div>ØªØ§Ø±ÛŒØ® ØµØ¯ÙˆØ±: <strong>${escapeHtml(dateLabel)}</strong></div>
+          <div>شماره رسید: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
+          <div>تاریخ صدور: <strong>${escapeHtml(dateLabel)}</strong></div>
         </div>
       </div>
 
       <div class="body">
         <div class="amount-banner">
           <div>
-            <div class="amount-label">Ù…Ø¨Ù„Øº Ø¨Ù‡ Ø­Ø±ÙˆÙ</div>
+            <div class="amount-label">مبلغ به حروف</div>
             <div class="amount-words">${escapeHtml(amountInWords)}</div>
           </div>
           <div class="amount-numbers">
@@ -238,49 +246,49 @@ export function buildInternalReceiptHtml({
 
         <table class="grid">
           <tr>
-            <td class="label">Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</td>
+            <td class="label">پرداخت‌کننده</td>
             <td class="value">${escapeHtml(payerName)}</td>
-            <td class="label">Ø¯Ø±ÛŒØ§ÙØªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</td>
+            <td class="label">دریافت‌کننده</td>
             <td class="value">${escapeHtml(receiverName)}</td>
           </tr>
           <tr>
-            <td class="label">Ø¨Ø§Ø¨Øª</td>
+            <td class="label">بابت</td>
             <td class="value" colspan="3">${escapeHtml(subject)}</td>
           </tr>
           <tr>
-            <td class="label">Ø´Ù…Ø§Ø±Ù‡ ÙˆØ§Ø­Ø¯</td>
-            <td class="value">${unitNumber ? escapeHtml(toPersianDigits(unitNumber)) : 'â€”'}</td>
-            <td class="label">Ø±ÙˆØ´ Ù¾Ø±Ø¯Ø§Ø®Øª</td>
+            <td class="label">شماره واحد</td>
+            <td class="value">${unitNumber ? escapeHtml(toPersianDigits(unitNumber)) : '—'}</td>
+            <td class="label">روش پرداخت</td>
             <td class="value">${escapeHtml(methodLabel)}</td>
           </tr>
           <tr>
-            <td class="label">Ø´Ù…Ø§Ø±Ù‡ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ</td>
-            <td class="value" colspan="3">${trackingNumber ? escapeHtml(toPersianDigits(trackingNumber)) : 'â€”'}</td>
+            <td class="label">شماره پیگیری</td>
+            <td class="value" colspan="3">${trackingNumber ? escapeHtml(toPersianDigits(trackingNumber)) : '—'}</td>
           </tr>
         </table>
 
         <div class="description-box">
-          <strong>ØªÙˆØ¶ÛŒØ­Ø§Øª:</strong> ${description ? escapeHtml(description) : 'â€”'}
+          <strong>توضیحات:</strong> ${description ? escapeHtml(description) : '—'}
         </div>
 
         <div class="signatures">
           <div class="sig-box">
             <div class="sig-area"></div>
-            <div>Ø§Ù…Ø¶Ø§ÛŒ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡</div>
+            <div>امضای پرداخت‌کننده</div>
           </div>
           <div class="sig-box">
             <div class="sig-area">
-              ${stampDataUri ? `<img src="${stampDataUri}" alt="Ù…Ù‡Ø± Ø³Ø§Ø®ØªÙ…Ø§Ù†" />` : ''}
-              ${signatureDataUri ? `<img src="${signatureDataUri}" alt="Ø§Ù…Ø¶Ø§ÛŒ Ù…Ø¯ÛŒØ±" />` : ''}
+              ${stampDataUri ? `<img src="${stampDataUri}" alt="مهر ساختمان" />` : ''}
+              ${signatureDataUri ? `<img src="${signatureDataUri}" alt="امضای مدیر" />` : ''}
             </div>
-            <div>Ù…Ù‡Ø± Ùˆ Ø§Ù…Ø¶Ø§ÛŒ Ø¯Ø±ÛŒØ§ÙØªâ€ŒÚ©Ù†Ù†Ø¯Ù‡ / Ù…Ø¯ÛŒØ± Ø³Ø§Ø®ØªÙ…Ø§Ù†</div>
+            <div>مهر و امضای دریافت‌کننده / مدیر ساختمان</div>
           </div>
         </div>
       </div>
 
       <div class="footer">
         <span>${escapeHtml(footerNote)}</span>
-        <span>${buildingPhone ? 'ØªÙ„ÙÙ† ØªÙ…Ø§Ø³: ' + escapeHtml(toPersianDigits(buildingPhone)) : 'Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ'}</span>
+        <span>${buildingPhone ? 'تلفن تماس: ' + escapeHtml(toPersianDigits(buildingPhone)) : 'رسید داخلی'}</span>
       </div>
     </div>
   </div>

@@ -6,7 +6,7 @@ import { toJalaliParts, getJalaliMonthRangeUtc } from '#shared/utils/jalali.js'
 
 export const reportService = {
   /**
-   * Ø¢Ù…Ø§Ø± Ø²Ù†Ø¯Ù‡ Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ â€” ØªÙ…Ø§Ù… Ø§Ø¹Ø¯Ø§Ø¯ Ø§Ø² PostgreSQL Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯
+   * آمار زنده داشبورد — تمام اعداد از PostgreSQL محاسبه می‌شوند
    */
   async getDashboardSummary() {
     const building = await getPrimaryBuildingOrThrow()
@@ -126,7 +126,7 @@ export const reportService = {
   },
 
   /**
-   * Ú¯Ø²Ø§Ø±Ø´ Ù…Ø§Ù‡Ø§Ù†Ù‡ Ø´Ø§Ù…Ù„ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø§Ø¨ØªØ¯Ø§ Ùˆ Ù¾Ø§ÛŒØ§Ù† Ù…Ø§Ù‡ Ùˆ ØªÙÚ©ÛŒÚ© Ù¾Ø±Ø¯Ø§Ø®Øª ÙˆØ§Ø­Ø¯Ù‡Ø§ Ø§Ø² Ø³Ø§ÛŒØ± Ø¯Ø±Ø¢Ù…Ø¯Ù‡Ø§
+   * گزارش ماهانه شامل موجودی ابتدا و پایان ماه و تفکیک پرداخت واحدها از سایر درآمدها
    */
   async getMonthlyReport(year, month) {
     const building = await getPrimaryBuildingOrThrow()
@@ -248,19 +248,19 @@ export const reportService = {
       accounts: accountDetails,
       expensesByCategory: expensesByCat.map((g) => ({
         categoryId: g.categoryId,
-        categoryName: catMap[g.categoryId]?.name || 'Ø¨Ø¯ÙˆÙ† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ',
+        categoryName: catMap[g.categoryId]?.name || 'بدون دسته‌بندی',
         amount: BigInt(g._sum.amount || 0n)
       })),
       incomesByCategory: incomeByCat.map((g) => ({
         categoryId: g.categoryId,
-        categoryName: catMap[g.categoryId]?.name || 'Ø¨Ø¯ÙˆÙ† Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ',
+        categoryName: catMap[g.categoryId]?.name || 'بدون دسته‌بندی',
         amount: BigInt(g._sum.amount || 0n)
       }))
     }
   },
 
   /**
-   * Ú¯Ø²Ø§Ø±Ø´ Ø¨Ø¯Ù‡Ú©Ø§Ø±Ø§Ù† Ùˆ Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±Ø§Ù† ØªÙ…Ø§Ù… ÙˆØ§Ø­Ø¯Ù‡Ø§ (Ú©Ù„ÛŒ Ùˆ ØªÙÚ©ÛŒÚ© Ù…Ø§Ù„Ú©/Ø³Ø§Ú©Ù†)
+   * گزارش بدهکاران و بستانکاران تمام واحدها (کلی و تفکیک مالک/ساکن)
    */
   async getUnitsBalanceReport() {
     const building = await getPrimaryBuildingOrThrow()

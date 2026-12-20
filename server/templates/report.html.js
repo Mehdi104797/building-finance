@@ -10,7 +10,7 @@ function escapeHtml(value) {
 }
 
 /**
- * Ù‚Ø§Ù„Ø¨ Ù…Ø´ØªØ±Ú© HTML Ø¨Ø±Ø§ÛŒ ØªÙˆÙ„ÛŒØ¯ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ PDF ÙØ§Ø±Ø³ÛŒ Ø±Ø§Ø³Øªâ€ŒØ¨Ù‡â€ŒÚ†Ù¾
+ * قالب مشترک HTML برای تولید گزارش‌های PDF فارسی راست‌به‌چپ
  */
 export function buildReportHtml({
   buildingName,
@@ -91,10 +91,10 @@ export function buildReportHtml({
   <div class="header">
     <div>
       <h1>${escapeHtml(title)}</h1>
-      <p>${escapeHtml(buildingName)}${subtitle ? ' â€” ' + escapeHtml(subtitle) : ''}</p>
+      <p>${escapeHtml(buildingName)}${subtitle ? ' — ' + escapeHtml(subtitle) : ''}</p>
     </div>
     <div>
-      <p>ØªØ§Ø±ÛŒØ® ØªÙ‡ÛŒÙ‡: ${escapeHtml(formatJalali(generatedAt, { longMonth: true }))}</p>
+      <p>تاریخ تهیه: ${escapeHtml(formatJalali(generatedAt, { longMonth: true }))}</p>
     </div>
   </div>
 
@@ -108,12 +108,12 @@ export function buildReportHtml({
     </thead>
     <tbody>
       ${rows.length > 0
-        ? rows.map((r) => `<tr>${columns.map((c) => `<td>${escapeHtml(r[c.key] ?? 'â€”')}</td>`).join('')}</tr>`).join('')
-        : `<tr><td colspan="${columns.length}" style="text-align:center;color:#64748b;">Ù…ÙˆØ±Ø¯ÛŒ ÛŒØ§ÙØª Ù†Ø´Ø¯</td></tr>`}
+        ? rows.map((r) => `<tr>${columns.map((c) => `<td>${escapeHtml(r[c.key] ?? '—')}</td>`).join('')}</tr>`).join('')
+        : `<tr><td colspan="${columns.length}" style="text-align:center;color:#64748b;">موردی یافت نشد</td></tr>`}
     </tbody>
   </table>
 
-  <div class="footer">Ú¯Ø²Ø§Ø±Ø´ Ø±Ø³Ù…ÛŒ ØªÙˆÙ„ÛŒØ¯Ø´Ø¯Ù‡ ØªÙˆØ³Ø· Ø³Ø§Ù…Ø§Ù†Ù‡ Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø§Ù„ÛŒ Ø³Ø§Ø®ØªÙ…Ø§Ù†</div>
+  <div class="footer">گزارش رسمی تولیدشده توسط سامانه مدیریت مالی ساختمان</div>
 </body>
 </html>`
 }

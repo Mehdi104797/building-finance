@@ -30,7 +30,7 @@ async function getEmbeddedVazirmatnFontCss() {
         const buf = await fs.readFile(path.join(baseDir, w.file))
         rules.push(`@font-face { font-family: "Vazirmatn"; font-weight: ${w.weight}; font-style: normal; font-display: block; src: url("data:font/woff2;base64,${buf.toString('base64')}") format("woff2"); }`)
       } catch {
-        // Ø¯Ø± ØµÙˆØ±Øª Ù†Ø¨ÙˆØ¯ ÛŒÚ© ÙˆØ²Ù†ØŒ Ø§Ø¯Ø§Ù…Ù‡ Ù…ÛŒâ€ŒØ¯Ù‡ÛŒÙ…
+        // در صورت نبود یک وزن، ادامه می‌دهیم
       }
     }
     cachedFontCss = rules.join('\n')
@@ -53,8 +53,8 @@ async function documentToDataUri(doc) {
 
 export const receiptService = {
   /**
-   * ØµØ¯ÙˆØ± Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ (Ù‡Ù…Ø±Ø§Ù‡ ØªÙˆÙ„ÛŒØ¯ Ù‡Ù…â€ŒØ²Ù…Ø§Ù† PDF Ùˆ PNG Ø§Ø² ÛŒÚ© Ù‚Ø§Ù„Ø¨ HTML ÙˆØ§Ø­Ø¯)
-   * Ù‡ÛŒÚ† ØªØ±Ø§Ú©Ù†Ø´ Ù…Ø§Ù„ÛŒ Ø¬Ø¯ÛŒØ¯ÛŒ Ø§ÛŒØ¬Ø§Ø¯ Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯!
+   * صدور رسید داخلی (همراه تولید هم‌زمان PDF و PNG از یک قالب HTML واحد)
+   * هیچ تراکنش مالی جدیدی ایجاد نمی‌کند!
    */
   async issueInternalReceipt({
     transactionId = null,
@@ -79,7 +79,7 @@ export const receiptService = {
         where: { id: transactionId, deletedAt: null },
         include: { unit: true, person: true }
       })
-      if (!linkedTx) throw new AppError('TRANSACTION_NOT_FOUND', 'ØªØ±Ø§Ú©Ù†Ø´ Ù…Ø±ØªØ¨Ø· ÛŒØ§ÙØª Ù†Ø´Ø¯.', 404)
+      if (!linkedTx) throw new AppError('TRANSACTION_NOT_FOUND', 'تراکنش مرتبط یافت نشد.', 404)
       effectiveUnit = linkedTx.unit
     } else if (unitId) {
       effectiveUnit = await prisma.unit.findFirst({ where: { id: unitId, deletedAt: null } })
@@ -87,17 +87,17 @@ export const receiptService = {
 
     const finalAmount = amount ?? (linkedTx ? BigInt(linkedTx.amount) : null)
     if (!finalAmount || finalAmount <= 0n) {
-      throw new AppError('INVALID_AMOUNT', 'Ù…Ø¨Ù„Øº Ø±Ø³ÛŒØ¯ Ù†Ø§Ù…Ø¹ØªØ¨Ø± Ø§Ø³Øª.', 400)
+      throw new AppError('INVALID_AMOUNT', 'مبلغ رسید نامعتبر است.', 400)
     }
 
     const finalDate = issuedAt || linkedTx?.paidAt || linkedTx?.occurredAt || todayUtcDateInTehran()
-    const finalPayer = payerName || (linkedTx?.type === 'EXPENSE' ? building.name : (linkedTx?.person?.fullName || linkedTx?.counterpartyName || 'Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÚ©Ù†Ù†Ø¯Ù‡'))
-    const finalReceiver = receiverName || (linkedTx?.type === 'EXPENSE' ? (linkedTx?.counterpartyName || linkedTx?.person?.fullName || 'Ø¯Ø±ÛŒØ§ÙØªâ€ŒÚ©Ù†Ù†Ø¯Ù‡') : (building.managerName || building.name))
-    const finalSubject = subject || linkedTx?.title || 'Ø¨Ø§Ø¨Øª Ù¾Ø±Ø¯Ø§Ø®Øª ÙˆØ¬Ù‡'
+    const finalPayer = payerName || (linkedTx?.type === 'EXPENSE' ? building.name : (linkedTx?.person?.fullName || linkedTx?.counterpartyName || 'پرداخت‌کننده'))
+    const finalReceiver = receiverName || (linkedTx?.type === 'EXPENSE' ? (linkedTx?.counterpartyName || linkedTx?.person?.fullName || 'دریافت‌کننده') : (building.managerName || building.name))
+    const finalSubject = subject || linkedTx?.title || 'بابت پرداخت وجه'
     const finalMethod = paymentMethod || linkedTx?.paymentMethod || null
     const finalTracking = trackingNumber ?? linkedTx?.trackingNumber ?? null
 
-    // Ø®ÙˆØ§Ù†Ø¯Ù† ÙˆØ§Ø­Ø¯ Ù†Ù…Ø§ÛŒØ´ Ù¾ÛŒØ´â€ŒÙØ±Ø¶ Ø§Ø² ØªÙ†Ø¸ÛŒÙ…Ø§Øª
+    // خواندن واحد نمایش پیش‌فرض از تنظیمات
     let currency = displayCurrency
     if (!currency) {
       const setting = await prisma.appSetting.findUnique({
@@ -112,11 +112,11 @@ export const receiptService = {
 
     const amountInWords = amountToPersianWords(finalAmount, currency)
 
-    // Ø¯Ø±ÛŒØ§ÙØª Ø´Ù…Ø§Ø±Ù‡ Ø±Ø³ÛŒØ¯ Ø§ØªÙ…ÛŒÚ© Ù¾ÛŒØ´ Ø§Ø² Ø±Ù†Ø¯Ø± HTML
+    // دریافت شماره رسید اتمیک پیش از رندر HTML
     const j = toJalaliParts(finalDate)
     const receiptNumber = await prisma.$transaction((tx) => nextDocumentNumber(tx, 'R', j.jy))
 
-    // Ø±Ù†Ø¯Ø± Ù‡Ù…â€ŒØ²Ù…Ø§Ù† PDF Ùˆ PNG Ø§Ø² ÛŒÚ© Ù‚Ø§Ù„Ø¨ HTML ÙˆØ§Ø­Ø¯
+    // رندر هم‌زمان PDF و PNG از یک قالب HTML واحد
     const [fontCss, stampDataUri, signatureDataUri] = await Promise.all([
       getEmbeddedVazirmatnFontCss(),
       documentToDataUri(building.stampDocument),
@@ -168,7 +168,7 @@ export const receiptService = {
             sizeBytes: savedPdf.sizeBytes,
             sha256: savedPdf.sha256,
             category: 'RECEIPT',
-            title: `Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ ${receiptNumber} (PDF)`,
+            title: `رسید داخلی ${receiptNumber} (PDF)`,
             documentDate: finalDate
           }
         })
@@ -183,7 +183,7 @@ export const receiptService = {
             sizeBytes: savedPng.sizeBytes,
             sha256: savedPng.sha256,
             category: 'RECEIPT',
-            title: `Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ ${receiptNumber} (PNG)`,
+            title: `رسید داخلی ${receiptNumber} (PNG)`,
             documentDate: finalDate
           }
         })
@@ -230,7 +230,7 @@ export const receiptService = {
           entityType: 'Receipt',
           entityId: receipt.id,
           action: 'ISSUE_RECEIPT',
-          summary: `ØµØ¯ÙˆØ± Ø±Ø³ÛŒØ¯ Ø¯Ø§Ø®Ù„ÛŒ ${receiptNumber}`,
+          summary: `صدور رسید داخلی ${receiptNumber}`,
           afterData: { receiptNumber, amount: finalAmount, transactionId: linkedTx?.id || null }
         })
 
@@ -244,7 +244,7 @@ export const receiptService = {
   },
 
   /**
-   * Ø«Ø¨Øª Ø±Ø³ÛŒØ¯ Ø®Ø§Ø±Ø¬ÛŒ Ø§Ø² Ø·Ø±ÛŒÙ‚ Ø¢Ù¾Ù„ÙˆØ¯ ÙØ§ÛŒÙ„ JPG/PNG/PDF
+   * ثبت رسید خارجی از طریق آپلود فایل JPG/PNG/PDF
    */
   async createExternalReceipt({ fileBuffer, originalName, transactionId = null, unitId = null, issuedAt, payerName, receiverName, amount, subject, paymentMethod = null, trackingNumber = null, description = '', reuseDocumentId = null }) {
     const building = await getPrimaryBuildingOrThrow()
@@ -254,7 +254,7 @@ export const receiptService = {
       const upload = await documentService.uploadExternalDocument({
         buffer: fileBuffer,
         originalName,
-        title: `Ø±Ø³ÛŒØ¯ Ø®Ø§Ø±Ø¬ÛŒ - ${subject}`,
+        title: `رسید خارجی - ${subject}`,
         description,
         documentDate: issuedAt,
         category: 'RECEIPT'
@@ -312,7 +312,7 @@ export const receiptService = {
         entityType: 'Receipt',
         entityId: receipt.id,
         action: 'UPLOAD',
-        summary: `Ø«Ø¨Øª Ø±Ø³ÛŒØ¯ Ø®Ø§Ø±Ø¬ÛŒ ${receiptNumber}`
+        summary: `ثبت رسید خارجی ${receiptNumber}`
       })
 
       return receipt

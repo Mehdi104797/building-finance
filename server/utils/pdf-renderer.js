@@ -96,6 +96,8 @@ export async function renderHtmlDocument(html, options = {}) {
         format: pdfFormat,
         landscape,
         printBackground: true,
+        preferCSSPageSize: true,
+        pageRanges: '1',
         margin
       })
     }

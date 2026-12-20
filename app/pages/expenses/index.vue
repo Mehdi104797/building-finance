@@ -13,7 +13,7 @@ const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
     pageSize: 100
   }))
 })
-const { data: catsRes } = await useFetch('/api/categories', { query: { type: 'EXPENSE' } })
+const { data: catsRes, refresh: refreshCategories } = await useFetch('/api/categories', { query: { type: 'EXPENSE' } })
 const { data: accountsRes } = await useFetch('/api/accounts')
 
 const expenses = computed(() => txRes.value?.data || [])
@@ -27,6 +27,8 @@ const statusItems = [
 ]
 
 const modalOpen = ref(route.query.action === 'new')
+const excelModalOpen = ref(false)
+const categoryModalOpen = ref(false)
 const payModal = ref(false)
 const payingTarget = ref(null)
 const saving = ref(false)
@@ -124,14 +126,20 @@ async function issueReceipt(exp) {
   <div class="space-y-5">
     <SharedPageHeader title="هزینه‌های ساختمان" description="ثبت هزینه با تفکیک تاریخ وقوع و پرداخت و امکان صدور رسید داخلی برای هزینه بدون فاکتور">
       <template #actions>
+        <UButton color="neutral" variant="outline" icon="i-lucide-file-spreadsheet" @click="excelModalOpen = true">
+          افزودن از اکسل صورت‌حساب
+        </UButton>
         <UButton color="primary" icon="i-lucide-plus" @click="errorMsg = ''; modalOpen = true">
           ثبت هزینه جدید
         </UButton>
       </template>
     </SharedPageHeader>
 
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <USelect v-model="statusFilter" :items="[{ label: 'همه وضعیت‌ها', value: 'ALL' }, ...statusItems]" class="w-48" />
+      <UButton icon="i-lucide-tags" color="neutral" variant="outline" size="sm" @click="categoryModalOpen = true">
+        مدیریت دسته‌بندی‌ها
+      </UButton>
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
     </div>
 
@@ -272,5 +280,20 @@ async function issueReceipt(exp) {
         </div>
       </template>
     </UModal>
+
+    <ExpensesBankExcelImportModal
+      v-model="excelModalOpen"
+      :categories="catsRes?.data || []"
+      :accounts="accountsRes?.data || []"
+      @imported="refresh"
+      @categories-updated="refreshCategories"
+    />
+
+    <ExpensesCategoryManagerModal
+      v-model="categoryModalOpen"
+      type="EXPENSE"
+      :categories="catsRes?.data || []"
+      @updated="refreshCategories"
+    />
   </div>
 </template>

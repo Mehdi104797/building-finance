@@ -33,12 +33,12 @@ export const chargeService = {
       const building = await getPrimaryBuildingOrThrow(tx)
       const unit = await unitRepository.findById(payload.unitId, tx)
       if (!unit || unit.buildingId !== building.id) {
-        throw new AppError('UNIT_NOT_FOUND', 'ÙˆØ§Ø­Ø¯ Ù…ÙˆØ±Ø¯ Ù†Ø¸Ø± ÛŒØ§ÙØª Ù†Ø´Ø¯.', 404)
+        throw new AppError('UNIT_NOT_FOUND', 'واحد مورد نظر یافت نشد.', 404)
       }
 
       const period = await resolveOpenPeriodForDate(building.id, payload.dueDate, payload.fiscalPeriodId, tx)
 
-      // Ú©Ù†ØªØ±Ù„ Ø¹Ø¯Ù… ØªÚ©Ø±Ø§Ø± Ø´Ø§Ø±Ú˜ Ù…Ø§Ù‡Ø§Ù†Ù‡ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯/Ø¯ÙˆØ±Ù‡/Ù†Ù‚Ø´
+      // کنترل عدم تکرار شارژ ماهانه برای واحد/دوره/نقش
       if (payload.chargeType === 'MONTHLY_CHARGE') {
         const dup = await tx.unitCharge.findFirst({
           where: {
@@ -53,7 +53,7 @@ export const chargeService = {
         if (dup) {
           throw new AppError(
             'DUPLICATE_MONTHLY_CHARGE',
-            `Ø´Ø§Ø±Ú˜ Ù…Ø§Ù‡Ø§Ù†Ù‡ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯ ${unit.unitNumber} Ø¯Ø± Ø¯ÙˆØ±Ù‡ Â«${period.title}Â» Ù‚Ø¨Ù„Ø§Ù‹ Ø«Ø¨Øª Ø´Ø¯Ù‡ Ø§Ø³Øª.`,
+            `شارژ ماهانه برای واحد ${unit.unitNumber} در دوره «${period.title}» قبلاً ثبت شده است.`,
             409
           )
         }
@@ -77,7 +77,7 @@ export const chargeService = {
         entityType: 'UnitCharge',
         entityId: charge.id,
         action: 'CREATE',
-        summary: `Ø«Ø¨Øª Ø´Ø§Ø±Ú˜/Ø¨Ø¯Ù‡ÛŒ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯ ${unit.unitNumber} (${period.title})`,
+        summary: `ثبت شارژ/بدهی برای واحد ${unit.unitNumber} (${period.title})`,
         afterData: { unitId: unit.id, periodId: period.id, amount: charge.amount, chargeType: charge.chargeType }
       })
 
@@ -86,7 +86,7 @@ export const chargeService = {
   },
 
   /**
-   * Ø«Ø¨Øª Ø´Ø§Ø±Ú˜ Ú¯Ø±ÙˆÙ‡ÛŒ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯Ù‡Ø§ Ø¨Ø§ Ø§Ù…Ú©Ø§Ù† Ù…Ø¨Ù„Øº Ù…ØªÙØ§ÙˆØª Ø¨Ø±Ø§ÛŒ Ù‡Ø± ÙˆØ§Ø­Ø¯
+   * ثبت شارژ گروهی برای واحدها با امکان مبلغ متفاوت برای هر واحد
    */
   async createBulk({ fiscalPeriodId, dueDate, responsiblePartyType = 'RESIDENT', chargeType = 'MONTHLY_CHARGE', description = null, items }) {
     return prisma.$transaction(async (tx) => {
@@ -99,7 +99,7 @@ export const chargeService = {
       for (const item of items) {
         const unit = await unitRepository.findById(item.unitId, tx)
         if (!unit || unit.buildingId !== building.id) {
-          throw new AppError('UNIT_NOT_FOUND', `ÙˆØ§Ø­Ø¯ Ø¨Ø§ Ø´Ù†Ø§Ø³Ù‡ ${item.unitId} ÛŒØ§ÙØª Ù†Ø´Ø¯.`, 404)
+          throw new AppError('UNIT_NOT_FOUND', `واحد با شناسه ${item.unitId} یافت نشد.`, 404)
         }
 
         const role = item.responsiblePartyType || responsiblePartyType
@@ -116,7 +116,7 @@ export const chargeService = {
             }
           })
           if (dup) {
-            skipped.push({ unitId: unit.id, unitNumber: unit.unitNumber, reason: 'Ù‚Ø¨Ù„Ø§Ù‹ Ø«Ø¨Øª Ø´Ø¯Ù‡ Ø§Ø³Øª' })
+            skipped.push({ unitId: unit.id, unitNumber: unit.unitNumber, reason: 'قبلاً ثبت شده است' })
             continue
           }
         }
@@ -141,7 +141,7 @@ export const chargeService = {
         entityType: 'UnitCharge',
         entityId: period.id,
         action: 'BULK_CREATE',
-        summary: `Ø«Ø¨Øª Ú¯Ø±ÙˆÙ‡ÛŒ ${created.length} Ø´Ø§Ø±Ú˜ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Â«${period.title}Â» (${skipped.length} Ù…ÙˆØ±Ø¯ ØªÚ©Ø±Ø§Ø±ÛŒ Ø±Ø¯ Ø´Ø¯)`,
+        summary: `ثبت گروهی ${created.length} شارژ در دوره «${period.title}» (${skipped.length} مورد تکراری رد شد)`,
         afterData: { createdCount: created.length, skippedCount: skipped.length }
       })
 
@@ -150,14 +150,14 @@ export const chargeService = {
   },
 
   /**
-   * Ø«Ø¨Øª Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±ÛŒ Ø§ÙˆÙ„ÛŒÙ‡ ØºÛŒØ±Ù†Ù‚Ø¯ÛŒ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯ (Ø¨Ø¯ÙˆÙ† ØªØºÛŒÛŒØ± Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø­Ø³Ø§Ø¨ Ø¨Ø§Ù†Ú©ÛŒ/ØµÙ†Ø¯ÙˆÙ‚!)
+   * ثبت بستانکاری اولیه غیرنقدی برای واحد (بدون تغییر موجودی حساب بانکی/صندوق!)
    */
   async createOpeningCredit({ unitId, payerRole = 'RESIDENT', amount, occurredAt, description }) {
     return prisma.$transaction(async (tx) => {
       const building = await getPrimaryBuildingOrThrow(tx)
       const unit = await unitRepository.findById(unitId, tx)
       if (!unit || unit.buildingId !== building.id) {
-        throw new AppError('UNIT_NOT_FOUND', 'ÙˆØ§Ø­Ø¯ Ù…ÙˆØ±Ø¯ Ù†Ø¸Ø± ÛŒØ§ÙØª Ù†Ø´Ø¯.', 404)
+        throw new AppError('UNIT_NOT_FOUND', 'واحد مورد نظر یافت نشد.', 404)
       }
       const period = await resolveOpenPeriodForDate(building.id, occurredAt, null, tx)
       const j = toJalaliParts(occurredAt)
@@ -172,7 +172,7 @@ export const chargeService = {
           direction: 'IN',
           status: 'POSTED',
           amount,
-          affectsAccountBalance: false, // Ø¨Ø³ÛŒØ§Ø± Ù…Ù‡Ù…: Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±ÛŒ Ø§ÙˆÙ„ÛŒÙ‡ Ù†Ù‚Ø¯ÛŒ Ù†ÛŒØ³Øª Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ø¨Ø§Ù†Ú© Ø±Ø§ Ø§ÙØ²Ø§ÛŒØ´ Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯
+          affectsAccountBalance: false, // بسیار مهم: بستانکاری اولیه نقدی نیست و موجودی بانک را افزایش نمی‌دهد
           occurredAt,
           paidAt: occurredAt,
           postedAt: new Date(),
@@ -180,8 +180,8 @@ export const chargeService = {
           accountId: null,
           unitId: unit.id,
           payerRole,
-          title: `Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±ÛŒ Ø§ÙˆÙ„ÛŒÙ‡ ÙˆØ§Ø­Ø¯ ${unit.unitNumber}`,
-          description: description || 'Ø«Ø¨Øª Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±ÛŒ Ù‚Ø¨Ù„ÛŒ ÙˆØ§Ø­Ø¯'
+          title: `بستانکاری اولیه واحد ${unit.unitNumber}`,
+          description: description || 'ثبت بستانکاری قبلی واحد'
         }
       })
 
@@ -189,7 +189,7 @@ export const chargeService = {
         entityType: 'Transaction',
         entityId: creditTx.id,
         action: 'CREATE_OPENING_CREDIT',
-        summary: `Ø«Ø¨Øª Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±ÛŒ Ø§ÙˆÙ„ÛŒÙ‡ ØºÛŒØ±Ù†Ù‚Ø¯ÛŒ Ø¨Ø±Ø§ÛŒ ÙˆØ§Ø­Ø¯ ${unit.unitNumber}`,
+        summary: `ثبت بستانکاری اولیه غیرنقدی برای واحد ${unit.unitNumber}`,
         afterData: { transactionNumber: txNumber, amount, payerRole }
       })
 
@@ -198,7 +198,7 @@ export const chargeService = {
   },
 
   /**
-   * Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù…Ø§Ù†Ø¯Ù‡ Ø­Ø³Ø§Ø¨ Ø¯Ù‚ÛŒÙ‚ Ù‡Ø± ÙˆØ§Ø­Ø¯ (Ú©Ù„ÛŒ Ùˆ Ø¨Ù‡ ØªÙÚ©ÛŒÚ© Ù…Ø§Ù„Ú©/Ø³Ø§Ú©Ù†) Ø§Ø² Ø±ÙˆÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª ÙˆØ§Ù‚Ø¹ÛŒ Ø¯ÛŒØªØ§Ø¨ÛŒØ³
+   * محاسبه مانده حساب دقیق هر واحد (کلی و به تفکیک مالک/ساکن) از روی اطلاعات واقعی دیتابیس
    */
   async getUnitBalanceSummary(unitId, client = prisma) {
     const [charges, credits, allocations] = await Promise.all([
@@ -234,7 +234,7 @@ export const chargeService = {
       const totalAllocated = allocations
         .filter((a) => !role || a.unitCharge.responsiblePartyType === role)
         .reduce((s, a) => s + BigInt(a.allocatedAmount), 0n)
-      const net = totalCharges - totalPaid // Ù…Ø«Ø¨Øª = Ø¨Ø¯Ù‡Ú©Ø§Ø±ØŒ Ù…Ù†ÙÛŒ = Ø¨Ø³ØªØ§Ù†Ú©Ø§Ø±
+      const net = totalCharges - totalPaid // مثبت = بدهکار، منفی = بستانکار
       return {
         totalCharges,
         totalPaid,
@@ -256,14 +256,14 @@ export const chargeService = {
   async cancelCharge(id) {
     return prisma.$transaction(async (tx) => {
       const charge = await chargeRepository.findById(id, tx)
-      if (!charge) throw new AppError('CHARGE_NOT_FOUND', 'Ø´Ø§Ø±Ú˜ Ù…ÙˆØ±Ø¯ Ù†Ø¸Ø± ÛŒØ§ÙØª Ù†Ø´Ø¯.', 404)
+      if (!charge) throw new AppError('CHARGE_NOT_FOUND', 'شارژ مورد نظر یافت نشد.', 404)
       if (charge.fiscalPeriod.status === 'CLOSED') {
-        throw new AppError('PERIOD_CLOSED', 'Ø§Ù…Ú©Ø§Ù† Ù„ØºÙˆ Ø´Ø§Ø±Ú˜ Ø¯Ø± Ø¯ÙˆØ±Ù‡ Ù…Ø§Ù„ÛŒ Ø¨Ø³ØªÙ‡â€ŒØ´Ø¯Ù‡ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.', 409)
+        throw new AppError('PERIOD_CLOSED', 'امکان لغو شارژ در دوره مالی بسته‌شده وجود ندارد.', 409)
       }
       if (charge.allocations.length > 0) {
         throw new AppError(
           'CHARGE_HAS_ALLOCATIONS',
-          'Ø¨Ù‡ Ø§ÛŒÙ† Ø¨Ø¯Ù‡ÛŒ Ù¾Ø±Ø¯Ø§Ø®Øª ØªØ®ØµÛŒØµ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯Ù‡ Ø§Ø³ØªØ› Ø§Ø¨ØªØ¯Ø§ ØªØ®ØµÛŒØµ ÛŒØ§ Ù¾Ø±Ø¯Ø§Ø®Øª Ù…Ø±ØªØ¨Ø· Ø±Ø§ Ø§Ø¨Ø·Ø§Ù„ Ú©Ù†ÛŒØ¯.',
+          'به این بدهی پرداخت تخصیص داده شده است؛ ابتدا تخصیص یا پرداخت مرتبط را ابطال کنید.',
           409
         )
       }
@@ -272,7 +272,7 @@ export const chargeService = {
         entityType: 'UnitCharge',
         entityId: id,
         action: 'CANCEL',
-        summary: `Ù„ØºÙˆ Ø´Ø§Ø±Ú˜ ÙˆØ§Ø­Ø¯ ${charge.unit.unitNumber}`
+        summary: `لغو شارژ واحد ${charge.unit.unitNumber}`
       })
       return updated
     })

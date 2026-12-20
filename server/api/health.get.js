@@ -5,7 +5,7 @@ import { todayUtcDateInTehran, formatJalali } from '#shared/utils/jalali.js'
 export default defineEventHandler(async () => {
   const today = todayUtcDateInTehran()
   let dbConnected = false
-  let dbMessage = 'Ù…ØªØµÙ„'
+  let dbMessage = 'متصل'
   let buildingName = null
 
   try {
@@ -19,8 +19,8 @@ export default defineEventHandler(async () => {
   } catch (err) {
     dbConnected = false
     dbMessage = process.env.DATABASE_URL
-      ? 'Ø®Ø·Ø§ Ø¯Ø± Ø§ØªØµØ§Ù„ Ø¨Ù‡ PostgreSQL'
-      : 'Ù…ØªØºÛŒØ± DATABASE_URL ØªÙ†Ø¸ÛŒÙ… Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª'
+      ? 'خطا در اتصال به PostgreSQL'
+      : 'متغیر DATABASE_URL تنظیم نشده است'
     console.error('[Health] DB check failed:', err?.code || err?.message)
   }
 

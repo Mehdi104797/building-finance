@@ -6,7 +6,7 @@ import { dateInputSchema } from '../../validators/common.js'
 export default defineEventHandler((event) => handleApiRequest(event, async () => {
   const parts = await readMultipartFormData(event)
   if (!parts || parts.length === 0) {
-    throw new AppError('EMPTY_MULTIPART', 'ÙØ§ÛŒÙ„ Ùˆ Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø±Ø³ÛŒØ¯ Ø§Ø±Ø³Ø§Ù„ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.', 400)
+    throw new AppError('EMPTY_MULTIPART', 'فایل و اطلاعات رسید ارسال نشده است.', 400)
   }
 
   const fields = {}
@@ -20,11 +20,11 @@ export default defineEventHandler((event) => handleApiRequest(event, async () =>
   }
 
   if (!filePart && !fields.reuseDocumentId) {
-    throw new AppError('FILE_REQUIRED', 'Ø§Ù†ØªØ®Ø§Ø¨ ÙØ§ÛŒÙ„ ØªØµÙˆÛŒØ± ÛŒØ§ PDF Ø±Ø³ÛŒØ¯ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.', 400)
+    throw new AppError('FILE_REQUIRED', 'انتخاب فایل تصویر یا PDF رسید الزامی است.', 400)
   }
 
   const amount = parseBigIntRial(fields.amount)
-  if (amount <= 0n) throw new AppError('INVALID_AMOUNT', 'Ù…Ø¨Ù„Øº Ø±Ø³ÛŒØ¯ Ø¨Ø§ÛŒØ¯ Ø¨Ø²Ø±Ú¯â€ŒØªØ± Ø§Ø² ØµÙØ± Ø¨Ø§Ø´Ø¯.', 400)
+  if (amount <= 0n) throw new AppError('INVALID_AMOUNT', 'مبلغ رسید باید بزرگ‌تر از صفر باشد.', 400)
   const issuedAt = dateInputSchema.parse(fields.issuedAt)
 
   const receipt = await receiptService.createExternalReceipt({
@@ -36,7 +36,7 @@ export default defineEventHandler((event) => handleApiRequest(event, async () =>
     payerName: fields.payerName || '-',
     receiverName: fields.receiverName || '',
     amount,
-    subject: fields.subject || 'Ø±Ø³ÛŒØ¯ Ø®Ø§Ø±Ø¬ÛŒ',
+    subject: fields.subject || 'رسید خارجی',
     paymentMethod: fields.paymentMethod || null,
     trackingNumber: fields.trackingNumber || null,
     description: fields.description || '',
