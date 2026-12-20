@@ -114,6 +114,35 @@ export const IMPORT_STATUS_LABELS = {
   CANCELLED: 'لغوشده'
 }
 
+export const NOTE_KIND_LABELS = {
+  NOTE: 'یادداشت عمومی',
+  FINANCIAL_PLAN: 'برنامه مالی',
+  BUILDING_PLAN: 'برنامه آینده ساختمان',
+  FUTURE_ISSUE: 'مشکل احتمالی آینده',
+  DUTY: 'وظیفه فرد'
+}
+
+export const NOTE_PRIORITY_LABELS = {
+  NORMAL: 'عادی',
+  HIGH: 'مهم',
+  URGENT: 'فوری'
+}
+
+export const NOTE_STATUS_LABELS = {
+  PENDING: 'در انتظار',
+  IN_PROGRESS: 'در حال انجام',
+  DONE: 'انجام‌شده'
+}
+
+export const CONTACT_GROUP_LABELS = {
+  GUARD: 'نگهبان / سرایدار',
+  BOARD: 'اعضای هیئت‌مدیره',
+  FACILITY: 'آسانسور و تأسیسات',
+  CONTRACTOR: 'پیمانکاران',
+  EMERGENCY: 'اورژانس و خدمات',
+  OTHER: 'سایر'
+}
+
 export const PERSIAN_MONTHS = [
   'فروردین',
   'اردیبهشت',
@@ -150,6 +179,7 @@ export const NAV_ITEMS = [
   { label: 'گردش مالی', to: '/transactions', icon: 'i-lucide-arrow-left-right' },
   { label: 'گزارش‌ها', to: '/reports', icon: 'i-lucide-bar-chart-3' },
   { label: 'تعمیرات', to: '/maintenance', icon: 'i-lucide-wrench' },
+  { label: 'دفترچه مدیریت', to: '/notes', icon: 'i-lucide-notebook-pen' },
   { label: 'ورود اطلاعات', to: '/imports', icon: 'i-lucide-file-spreadsheet' },
   { label: 'پشتیبان‌گیری', to: '/backups', icon: 'i-lucide-database-backup' },
   { label: 'تنظیمات', to: '/settings', icon: 'i-lucide-settings' }

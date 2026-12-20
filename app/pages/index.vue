@@ -6,6 +6,11 @@ const { data: health } = await useFetch('/api/health', { key: 'dash-health' })
 const { data: dashboard, pending, refresh, error } = await useFetch('/api/reports/dashboard', {
   key: 'dash-summary'
 })
+const { data: pinnedNotesRes } = await useFetch('/api/notes', {
+  key: 'dash-pinned-notes',
+  query: { pinnedOrUrgent: 'true', pageSize: 5 }
+})
+const pinnedNotes = computed(() => pinnedNotesRes.value?.data || [])
 
 const summary = computed(() => dashboard.value?.data || null)
 const dbConnected = computed(() => health.value?.data?.database?.connected === true)
@@ -151,6 +156,29 @@ const kpiCards = computed(() => {
             <div class="mt-1 text-2xl font-bold tabular-nums text-amber-600">
               {{ summary.unpaidExpensesCount }}
             </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">یادآورها و کارهای فوری</h3>
+            <UButton to="/notes" size="xs" variant="link" color="primary">دفترچه مدیریت</UButton>
+          </div>
+          <div v-if="pinnedNotes.length === 0" class="text-xs text-slate-400">
+            مورد فوری یا پین‌شده‌ای ثبت نشده است.
+          </div>
+          <div v-else class="space-y-2">
+            <NuxtLink
+              v-for="n in pinnedNotes"
+              :key="n.id"
+              to="/notes"
+              class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs hover:bg-slate-100"
+            >
+              <span class="truncate font-medium text-slate-800">{{ n.title }}</span>
+              <UBadge size="xs" :color="n.priority === 'URGENT' ? 'error' : 'primary'" variant="subtle">
+                {{ n.priority === 'URGENT' ? 'فوری' : 'پین' }}
+              </UBadge>
+            </NuxtLink>
           </div>
         </div>
       </div>

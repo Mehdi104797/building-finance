@@ -176,6 +176,8 @@ model Building {
   receipts          Receipt[]
   maintenanceTasks  MaintenanceTask[]
   settings          AppSetting[]
+  managementNotes   ManagementNote[]
+  importantContacts ImportantContact[]
 
   @@map("buildings")
 }
@@ -802,4 +804,96 @@ model BankStatementEntry {
   @@index([unitId])
   @@index([occurredAt])
   @@map("bank_statement_entries")
+}
+
+// =========================
+// 24. Management Notebook (Notes, Plans, Duties, Checklists, Contacts)
+// =========================
+
+enum NoteKind {
+  NOTE
+  FINANCIAL_PLAN
+  BUILDING_PLAN
+  FUTURE_ISSUE
+  DUTY
+}
+
+enum NotePriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum NoteStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+enum ContactGroup {
+  GUARD
+  BOARD
+  FACILITY
+  CONTRACTOR
+  EMERGENCY
+  OTHER
+}
+
+model ManagementNote {
+  id            String       @id @default(uuid()) @db.Uuid
+  buildingId    String       @map("building_id") @db.Uuid
+  kind          NoteKind     @default(NOTE)
+  title         String
+  body          String?
+  priority      NotePriority @default(NORMAL)
+  status        NoteStatus   @default(PENDING)
+  assigneeName  String?      @map("assignee_name")
+  dueDate       DateTime?    @map("due_date") @db.Date
+  estimatedCost BigInt?      @map("estimated_cost")
+  isPinned      Boolean      @default(false) @map("is_pinned")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  building  Building            @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  checklist NoteChecklistItem[]
+
+  @@index([buildingId, kind, status])
+  @@index([buildingId, isPinned, priority])
+  @@map("management_notes")
+}
+
+model NoteChecklistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  noteId    String   @map("note_id") @db.Uuid
+  text      String
+  isDone    Boolean  @default(false) @map("is_done")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  note ManagementNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, sortOrder])
+  @@map("note_checklist_items")
+}
+
+model ImportantContact {
+  id             String       @id @default(uuid()) @db.Uuid
+  buildingId     String       @map("building_id") @db.Uuid
+  fullName       String       @map("full_name")
+  roleGroup      ContactGroup @default(OTHER) @map("role_group")
+  roleTitle      String?      @map("role_title")
+  phone          String
+  secondaryPhone String?      @map("secondary_phone")
+  description    String?
+  isPinned       Boolean      @default(false) @map("is_pinned")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+
+  @@index([buildingId, roleGroup, isPinned])
+  @@map("important_contacts")
 }
