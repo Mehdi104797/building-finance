@@ -73,3 +73,8 @@ ALTER TABLE receipts
 ALTER TABLE documents
   DROP CONSTRAINT IF EXISTS chk_documents_size_positive,
   ADD CONSTRAINT chk_documents_size_positive CHECK (size_bytes > 0);
+
+-- جلوگیری از ثبت شماره کارت بانکی تکراری فعال برای همان واحد و همان نقش (مالک یا ساکن)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_unit_bank_cards_active
+  ON unit_bank_cards (unit_id, party_type, card_number)
+  WHERE deleted_at IS NULL;

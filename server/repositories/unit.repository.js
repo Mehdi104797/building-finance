@@ -11,6 +11,10 @@ export const unitRepository = {
         ? {
             OR: [
               { unitNumber: { contains: search, mode: 'insensitive' } },
+              { ownerName: { contains: search, mode: 'insensitive' } },
+              { ownerPhone: { contains: search, mode: 'insensitive' } },
+              { residentName: { contains: search, mode: 'insensitive' } },
+              { residentPhone: { contains: search, mode: 'insensitive' } },
               { description: { contains: search, mode: 'insensitive' } }
             ]
           }
@@ -28,6 +32,10 @@ export const unitRepository = {
             where: { endDate: null, isActive: true },
             include: { person: { select: { id: true, fullName: true, phone: true } } },
             orderBy: [{ role: 'asc' }, { isPrimary: 'desc' }]
+          },
+          bankCards: {
+            where: { deletedAt: null },
+            orderBy: [{ partyType: 'asc' }, { isDefault: 'desc' }, { createdAt: 'asc' }]
           }
         }
       }),
@@ -51,6 +59,10 @@ export const unitRepository = {
         parties: {
           include: { person: true },
           orderBy: [{ endDate: 'asc' }, { startDate: 'desc' }]
+        },
+        bankCards: {
+          where: { deletedAt: null },
+          orderBy: [{ partyType: 'asc' }, { isDefault: 'desc' }, { createdAt: 'asc' }]
         }
       }
     })

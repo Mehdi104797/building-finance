@@ -4,21 +4,21 @@ import { formatJalali } from '#shared/utils/jalali.js'
 
 const api = useApi()
 const search = ref('')
-const typeFilter = ref('')
+const typeFilter = ref('ALL')
 
 const { data, pending, refresh } = await useFetch('/api/receipts', {
   query: computed(() => ({
     search: search.value || undefined,
-    type: typeFilter.value || undefined,
+    type: typeFilter.value !== 'ALL' ? typeFilter.value : undefined,
     pageSize: 100
   }))
 })
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
 
 const receipts = computed(() => data.value?.data || [])
-const unitItems = computed(() => [{ label: 'ندارد', value: '' }, ...(unitsRes.value?.data || []).map((u) => ({ label: `واحد ${u.unitNumber}`, value: u.id }))])
+const unitItems = computed(() => [{ label: 'ندارد', value: 'NONE' }, ...(unitsRes.value?.data || []).map((u) => ({ label: `واحد ${u.unitNumber}`, value: u.id }))])
 const methodItems = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label }))
-const typeItems = [{ label: 'همه', value: '' }, ...Object.entries(RECEIPT_TYPE_LABELS).map(([value, label]) => ({ value, label }))]
+const typeItems = [{ label: 'همه', value: 'ALL' }, ...Object.entries(RECEIPT_TYPE_LABELS).map(([value, label]) => ({ value, label }))]
 
 const internalModal = ref(false)
 const externalModal = ref(false)
@@ -31,7 +31,7 @@ const internalForm = reactive({
   receiverName: '',
   amount: '',
   subject: '',
-  unitId: '',
+  unitId: 'NONE',
   paymentMethod: 'BANK_TRANSFER',
   trackingNumber: '',
   issuedAt: '',
@@ -43,7 +43,7 @@ const externalForm = reactive({
   receiverName: '',
   amount: '',
   subject: '',
-  unitId: '',
+  unitId: 'NONE',
   paymentMethod: 'BANK_TRANSFER',
   trackingNumber: '',
   issuedAt: '',
@@ -60,7 +60,7 @@ async function submitInternal() {
   try {
     await api.post('/api/receipts/internal', {
       ...internalForm,
-      unitId: internalForm.unitId || null
+      unitId: internalForm.unitId && internalForm.unitId !== 'NONE' ? internalForm.unitId : null
     })
     internalModal.value = false
     await refresh()
@@ -82,7 +82,7 @@ async function submitExternal() {
     const fd = new FormData()
     fd.append('file', selectedFile.value)
     Object.entries(externalForm).forEach(([k, v]) => {
-      if (v) fd.append(k, String(v))
+      if (v && v !== 'NONE') fd.append(k, String(v))
     })
     await api.post('/api/receipts/external', fd)
     externalModal.value = false

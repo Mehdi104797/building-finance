@@ -5,11 +5,11 @@ import { formatJalali } from '#shared/utils/jalali.js'
 const api = useApi()
 const route = useRoute()
 
-const statusFilter = ref('')
+const statusFilter = ref('ALL')
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     type: 'EXPENSE',
-    status: statusFilter.value || undefined,
+    status: statusFilter.value !== 'ALL' ? statusFilter.value : undefined,
     pageSize: 100
   }))
 })
@@ -131,7 +131,7 @@ async function issueReceipt(exp) {
     </SharedPageHeader>
 
     <div class="flex items-center gap-3">
-      <USelect v-model="statusFilter" :items="[{ label: 'همه وضعیت‌ها', value: '' }, ...statusItems]" class="w-48" />
+      <USelect v-model="statusFilter" :items="[{ label: 'همه وضعیت‌ها', value: 'ALL' }, ...statusItems]" class="w-48" />
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
     </div>
 

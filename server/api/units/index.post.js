@@ -12,6 +12,10 @@ const createUnitSchema = z.object({
   parkingCount: z.coerce.number().int().min(0).max(20).default(0),
   storageCount: z.coerce.number().int().min(0).max(20).default(0),
   status: z.enum(['ACTIVE', 'VACANT', 'INACTIVE']).default('ACTIVE'),
+  ownerName: z.string().trim().max(200).optional().nullable(),
+  ownerPhone: z.string().trim().max(50).optional().nullable(),
+  residentName: z.string().trim().max(200).optional().nullable(),
+  residentPhone: z.string().trim().max(50).optional().nullable(),
   description: z.string().max(1000).optional().nullable()
 })
 

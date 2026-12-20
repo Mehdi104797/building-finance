@@ -31,7 +31,7 @@ const form = reactive({
   title: '',
   categoryId: '',
   accountId: '',
-  unitId: '',
+  unitId: 'NONE',
   counterpartyName: '',
   amount: '',
   paidAt: '',
@@ -46,7 +46,7 @@ async function submitIncome() {
   try {
     await api.post('/api/incomes', {
       ...form,
-      unitId: form.unitId || null
+      unitId: form.unitId && form.unitId !== 'NONE' ? form.unitId : null
     })
     modalOpen.value = false
     form.title = ''
@@ -139,7 +139,7 @@ async function submitIncome() {
             <UInput v-model="form.counterpartyName" class="w-full" />
           </UFormField>
           <UFormField label="واحد مرتبط (اختیاری)">
-            <USelect v-model="form.unitId" :items="[{ label: 'ندارد', value: '' }, ...unitItems]" class="w-full" />
+            <USelect v-model="form.unitId" :items="[{ label: 'ندارد', value: 'NONE' }, ...unitItems]" class="w-full" />
           </UFormField>
           <UFormField label="توضیحات">
             <UTextarea v-model="form.description" :rows="2" class="w-full" />

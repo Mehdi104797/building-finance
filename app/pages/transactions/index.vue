@@ -4,21 +4,21 @@ import { formatJalali } from '#shared/utils/jalali.js'
 
 const api = useApi()
 const search = ref('')
-const typeFilter = ref('')
-const statusFilter = ref('')
+const typeFilter = ref('ALL')
+const statusFilter = ref('ALL')
 
 const { data, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     search: search.value || undefined,
-    type: typeFilter.value || undefined,
-    status: statusFilter.value || undefined,
+    type: typeFilter.value !== 'ALL' ? typeFilter.value : undefined,
+    status: statusFilter.value !== 'ALL' ? statusFilter.value : undefined,
     pageSize: 100
   }))
 })
 
 const transactions = computed(() => data.value?.data || [])
-const typeItems = [{ label: 'همه انواع', value: '' }, ...Object.entries(TRANSACTION_TYPE_LABELS).map(([value, label]) => ({ value, label }))]
-const statusItems = [{ label: 'همه وضعیت‌ها', value: '' }, ...Object.entries(TRANSACTION_STATUS_LABELS).map(([value, label]) => ({ value, label }))]
+const typeItems = [{ label: 'همه انواع', value: 'ALL' }, ...Object.entries(TRANSACTION_TYPE_LABELS).map(([value, label]) => ({ value, label }))]
+const statusItems = [{ label: 'همه وضعیت‌ها', value: 'ALL' }, ...Object.entries(TRANSACTION_STATUS_LABELS).map(([value, label]) => ({ value, label }))]
 
 const voidModal = ref(false)
 const voidTarget = ref(null)

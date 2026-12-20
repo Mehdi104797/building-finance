@@ -140,7 +140,7 @@ export const ALLOWED_UPLOAD_EXTENSIONS = ['jpg', 'jpeg', 'png', 'pdf']
 export const NAV_ITEMS = [
   { label: 'داشبورد', to: '/', icon: 'i-lucide-layout-dashboard' },
   { label: 'واحدها', to: '/units', icon: 'i-lucide-building-2' },
-  { label: 'اشخاص', to: '/persons', icon: 'i-lucide-users' },
+  { label: 'کارت‌های بانکی واحدها', to: '/persons', icon: 'i-lucide-credit-card' },
   { label: 'پرداختی‌ها', to: '/payments', icon: 'i-lucide-hand-coins' },
   { label: 'شارژ و بدهی', to: '/charges', icon: 'i-lucide-receipt-text' },
   { label: 'هزینه‌ها', to: '/expenses', icon: 'i-lucide-wallet' },

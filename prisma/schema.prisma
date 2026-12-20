@@ -185,22 +185,28 @@ model Building {
 // =========================
 
 model Unit {
-  id           String     @id @default(uuid()) @db.Uuid
-  buildingId   String     @map("building_id") @db.Uuid
-  unitNumber   String     @map("unit_number")
-  floor        Int
-  areaSqm      Decimal?   @map("area_sqm") @db.Decimal(8, 2)
-  parkingCount Int        @default(0) @map("parking_count")
-  storageCount Int        @default(0) @map("storage_count")
-  status       UnitStatus @default(ACTIVE)
-  description  String?
-  isActive     Boolean    @default(true) @map("is_active")
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  id            String     @id @default(uuid()) @db.Uuid
+  buildingId    String     @map("building_id") @db.Uuid
+  unitNumber    String     @map("unit_number")
+  floor         Int
+  areaSqm       Decimal?   @map("area_sqm") @db.Decimal(8, 2)
+  parkingCount  Int        @default(0) @map("parking_count")
+  storageCount  Int        @default(0) @map("storage_count")
+  status        UnitStatus @default(ACTIVE)
+  ownerName     String?    @map("owner_name")
+  ownerPhone    String?    @map("owner_phone")
+  residentName  String?    @map("resident_name")
+  residentPhone String?    @map("resident_phone")
+  description   String?
+  isActive      Boolean    @default(true) @map("is_active")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
   building         Building          @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   parties          UnitParty[]
+  bankCards        UnitBankCard[]
+  bankEntries      BankStatementEntry[]
   charges          UnitCharge[]
   transactions     Transaction[]
   receipts         Receipt[]
@@ -208,6 +214,8 @@ model Unit {
 
   @@index([buildingId, floor])
   @@index([buildingId, status])
+  @@index([ownerPhone])
+  @@index([residentPhone])
   @@map("units")
 }
 
@@ -394,6 +402,7 @@ model Transaction {
   allocations         PaymentAllocation[]
   receipts            Receipt[]
   documents           TransactionDocument[]
+  bankEntries         BankStatementEntry[]
 
   @@index([buildingId, fiscalPeriodId, status, type])
   @@index([accountId, status, paidAt])
@@ -729,4 +738,68 @@ model DocumentSequence {
 
   @@unique([prefix, fiscalYear])
   @@map("document_sequences")
+}
+
+// =========================
+// 22. UnitBankCard (Multiple Bank Cards per Unit for Owner / Resident)
+// =========================
+
+model UnitBankCard {
+  id         String               @id @default(uuid()) @db.Uuid
+  unitId     String               @map("unit_id") @db.Uuid
+  partyType  ResponsiblePartyType @map("party_type")
+  holderName String               @map("holder_name")
+  cardNumber String               @map("card_number")
+  bankName   String?              @map("bank_name")
+  iban       String?
+  isDefault  Boolean              @default(false) @map("is_default")
+  note       String?
+  isActive   Boolean              @default(true) @map("is_active")
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime?            @map("deleted_at") @db.Timestamptz(3)
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@index([unitId, partyType, isActive])
+  @@index([cardNumber])
+  @@map("unit_bank_cards")
+}
+
+// =========================
+// 23. BankStatementEntry (Imported Bank Deposits & Dedup Tracking)
+// =========================
+
+model BankStatementEntry {
+  id                  String                @id @default(uuid()) @db.Uuid
+  fingerprint         String                @unique @db.Char(64)
+  statementAccount    String?               @map("statement_account")
+  rowNumber           Int?                  @map("row_number")
+  transferKind        String                @map("transfer_kind")
+  amount              BigInt
+  occurredAt          DateTime              @map("occurred_at") @db.Date
+  transactionTimeText String?               @map("transaction_time_text")
+  sourceCard          String?               @map("source_card")
+  destinationCard     String?               @map("destination_card")
+  sourceAccount       String?               @map("source_account")
+  destinationAccount  String?               @map("destination_account")
+  sourceIban          String?               @map("source_iban")
+  trackingCode        String?               @map("tracking_code")
+  depositOrderNo      String?               @map("deposit_order_no")
+  senderName          String?               @map("sender_name")
+  rawDescription      String                @map("raw_description")
+  unitId              String?               @map("unit_id") @db.Uuid
+  partyType           ResponsiblePartyType? @map("party_type")
+  transactionId       String?               @map("transaction_id") @db.Uuid
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([sourceCard])
+  @@index([sourceIban])
+  @@index([unitId])
+  @@index([occurredAt])
+  @@map("bank_statement_entries")
 }

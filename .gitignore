@@ -31,3 +31,7 @@ desktop.ini
 
 # Test coverage
 coverage/
+
+# Real personal Excel files (privacy protection)
+docs/*.xlsx
+docs/*.xls
