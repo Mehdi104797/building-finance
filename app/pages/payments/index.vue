@@ -28,6 +28,7 @@ const methodItems = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) =
 const roleItems = Object.entries(RESPONSIBLE_PARTY_LABELS).map(([value, label]) => ({ value, label }))
 
 const modalOpen = ref(route.query.action === 'new')
+const excelModalOpen = ref(false)
 const saving = ref(false)
 const issuingId = ref(null)
 const errorMsg = ref('')
@@ -115,10 +116,13 @@ async function issueReceiptFor(payment) {
 
 <template>
   <div class="space-y-5">
-    <SharedPageHeader title="پرداختی واحدها" description="ثبت پرداخت با پیش‌نمایش و ویرایش تخصیص خودکار FIFO و صدور رسید داخلی">
+    <SharedPageHeader title="واریزی واحدها" description="ثبت واریزی واحدها با پیش‌نمایش و ویرایش تخصیص خودکار FIFO و صدور رسید داخلی">
       <template #actions>
+        <UButton color="neutral" variant="outline" icon="i-lucide-file-spreadsheet" @click="excelModalOpen = true">
+          افزودن از اکسل صورت‌حساب
+        </UButton>
         <UButton color="primary" icon="i-lucide-plus" @click="errorMsg = ''; modalOpen = true">
-          ثبت پرداخت جدید
+          ثبت واریزی جدید
         </UButton>
       </template>
     </SharedPageHeader>
@@ -127,7 +131,7 @@ async function issueReceiptFor(payment) {
 
     <div class="flex flex-wrap items-center gap-3">
       <USelect v-model="unitFilter" :items="[{ label: 'همه واحدها', value: 'ALL' }, ...unitItems]" class="w-48" />
-      <UCheckbox v-model="missingOnly" label="فقط پرداخت‌های فاقد رسید" />
+      <UCheckbox v-model="missingOnly" label="فقط واریزی‌های فاقد رسید" />
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
     </div>
 
@@ -177,7 +181,7 @@ async function issueReceiptFor(payment) {
       </table>
     </div>
 
-    <UModal v-model:open="modalOpen" title="ثبت پرداخت واحد">
+    <UModal v-model:open="modalOpen" title="ثبت واریزی واحد">
       <template #body>
         <div class="space-y-3">
           <UAlert v-if="errorMsg" color="error" :title="errorMsg" />
@@ -237,5 +241,12 @@ async function issueReceiptFor(payment) {
         </div>
       </template>
     </UModal>
+
+    <PaymentsBankExcelImportModal
+      v-model="excelModalOpen"
+      :units="unitsRes?.data || []"
+      :accounts="accountsRes?.data || []"
+      @imported="refresh"
+    />
   </div>
 </template>

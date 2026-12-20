@@ -141,7 +141,7 @@ export const NAV_ITEMS = [
   { label: 'داشبورد', to: '/', icon: 'i-lucide-layout-dashboard' },
   { label: 'واحدها', to: '/units', icon: 'i-lucide-building-2' },
   { label: 'کارت‌های بانکی واحدها', to: '/persons', icon: 'i-lucide-credit-card' },
-  { label: 'پرداختی‌ها', to: '/payments', icon: 'i-lucide-hand-coins' },
+  { label: 'واریزی‌ها', to: '/payments', icon: 'i-lucide-hand-coins' },
   { label: 'شارژ و بدهی', to: '/charges', icon: 'i-lucide-receipt-text' },
   { label: 'هزینه‌ها', to: '/expenses', icon: 'i-lucide-wallet' },
   { label: 'درآمدها', to: '/incomes', icon: 'i-lucide-trending-up' },

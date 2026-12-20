@@ -40,7 +40,7 @@ const monthItems = PERSIAN_MONTHS.map((label, idx) => ({ label, value: idx + 1 }
         <div class="mt-2 text-lg font-bold"><SharedMoneyDisplay :value="report.openingBalance" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">پرداختی واحدها</div>
+        <div class="text-xs text-slate-500">واریزی واحدها</div>
         <div class="mt-2 text-lg font-bold text-teal-700"><SharedMoneyDisplay :value="report.unitPaymentsTotal" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
@@ -97,7 +97,7 @@ const monthItems = PERSIAN_MONTHS.map((label, idx) => ({ label, value: idx + 1 }
           <tr class="border-b border-slate-200 text-xs text-slate-500">
             <th class="pb-2">واحد</th>
             <th class="pb-2">شارژها</th>
-            <th class="pb-2">پرداختی‌ها</th>
+            <th class="pb-2">واریزی‌ها</th>
             <th class="pb-2">بدهی مالک</th>
             <th class="pb-2">بدهی ساکن</th>
             <th class="pb-2">بستانکاری</th>

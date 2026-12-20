@@ -77,7 +77,7 @@ async function submitIncome() {
       color="info"
       variant="subtle"
       icon="i-lucide-shield-check"
-      description="پرداخت شارژ واحدها به صورت خودکار از بخش «پرداختی‌ها» در این فهرست نمایش داده می‌شوند و نباید مجدداً اینجا ثبت شوند."
+      description="واریزی شارژ واحدها به صورت خودکار از بخش «واریزی‌ها» در این فهرست نمایش داده می‌شوند و نباید مجدداً اینجا ثبت شوند."
     />
 
     <SharedEmptyState v-if="!pending && incomes.length === 0" icon="i-lucide-trending-up" title="درآمدی ثبت نشده است" />

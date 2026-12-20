@@ -112,7 +112,7 @@ watch(() => route.path, () => {
           <!-- میانبرهای سریع ثبت مالی -->
           <div class="hidden items-center gap-1.5 md:flex">
             <UButton to="/payments?action=new" size="xs" color="primary" icon="i-lucide-plus">
-              ثبت پرداخت
+              ثبت واریزی
             </UButton>
             <UButton to="/expenses?action=new" size="xs" color="neutral" variant="outline" icon="i-lucide-minus">
               ثبت هزینه
