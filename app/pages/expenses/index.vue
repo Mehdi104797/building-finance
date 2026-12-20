@@ -1,6 +1,6 @@
 <script setup>
 import { PAYMENT_METHOD_LABELS, TRANSACTION_STATUS_LABELS } from '#shared/constants/index.js'
-import { formatJalali } from '#shared/utils/jalali.js'
+import { formatJalali, toJalaliParts } from '#shared/utils/jalali.js'
 
 const api = useApi()
 const route = useRoute()
@@ -29,6 +29,10 @@ const statusItems = [
 const modalOpen = ref(route.query.action === 'new')
 const excelModalOpen = ref(false)
 const categoryModalOpen = ref(false)
+const externalReceiptModal = ref(false)
+const externalReceiptTarget = ref(null)
+const externalReceiptFile = ref(null)
+const uploadingExternal = ref(false)
 const payModal = ref(false)
 const payingTarget = ref(null)
 const saving = ref(false)
@@ -111,6 +115,7 @@ async function submitPayNow() {
 
 async function issueReceipt(exp) {
   issuingId.value = exp.id
+  errorMsg.value = ''
   try {
     await api.post('/api/receipts/internal', { transactionId: exp.id })
     await refresh()
@@ -118,6 +123,75 @@ async function issueReceipt(exp) {
     errorMsg.value = err.message
   } finally {
     issuingId.value = null
+  }
+}
+
+const externalReceiptForm = reactive({
+  payerName: '',
+  receiverName: '',
+  subject: '',
+  amount: '',
+  issuedAt: '',
+  trackingNumber: '',
+  description: ''
+})
+
+function openExternalReceiptModal(exp) {
+  externalReceiptTarget.value = exp
+  externalReceiptFile.value = null
+  errorMsg.value = ''
+  const j = toJalaliParts(exp.paidAt || exp.occurredAt)
+  const dateStr = j ? `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}` : ''
+  Object.assign(externalReceiptForm, {
+    payerName: 'ساختمان',
+    receiverName: exp.counterpartyName || exp.person?.fullName || '',
+    subject: exp.title || '',
+    amount: String(exp.amount || ''),
+    issuedAt: dateStr,
+    trackingNumber: exp.trackingNumber || '',
+    description: ''
+  })
+  externalReceiptModal.value = true
+}
+
+function onExternalFileChange(e) {
+  externalReceiptFile.value = e?.target?.files?.[0] || null
+}
+
+async function submitExternalReceipt() {
+  if (!externalReceiptTarget.value) return
+  if (!externalReceiptFile.value) {
+    errorMsg.value = 'انتخاب فایل تصویر (JPG/PNG) یا PDF الزامی است.'
+    return
+  }
+  uploadingExternal.value = true
+  errorMsg.value = ''
+  try {
+    const fd = new FormData()
+    fd.append('file', externalReceiptFile.value)
+    fd.append('transactionId', externalReceiptTarget.value.id)
+    fd.append('payerName', externalReceiptForm.payerName || 'ساختمان')
+    fd.append('receiverName', externalReceiptForm.receiverName || '')
+    fd.append('subject', externalReceiptForm.subject || externalReceiptTarget.value.title)
+    fd.append('amount', String(externalReceiptForm.amount || externalReceiptTarget.value.amount))
+    fd.append('issuedAt', externalReceiptForm.issuedAt)
+    if (externalReceiptTarget.value.paymentMethod) {
+      fd.append('paymentMethod', externalReceiptTarget.value.paymentMethod)
+    }
+    if (externalReceiptForm.trackingNumber) {
+      fd.append('trackingNumber', externalReceiptForm.trackingNumber)
+    }
+    if (externalReceiptForm.description) {
+      fd.append('description', externalReceiptForm.description)
+    }
+    await api.post('/api/receipts/external', fd)
+    externalReceiptModal.value = false
+    externalReceiptFile.value = null
+    await refresh()
+  } catch (err) {
+    errorMsg.value = err.message
+  } finally {
+    uploadingExternal.value = false
   }
 }
 </script>
@@ -153,7 +227,8 @@ async function issueReceipt(exp) {
             <th class="px-4 py-3">عنوان</th>
             <th class="px-4 py-3">دسته‌بندی</th>
             <th class="px-4 py-3">دریافت‌کننده</th>
-            <th class="px-4 py-3">وقوع / پرداخت</th>
+            <th class="px-4 py-3">تاریخ وقوع</th>
+            <th class="px-4 py-3">تاریخ پرداخت</th>
             <th class="px-4 py-3">مبلغ</th>
             <th class="px-4 py-3">وضعیت</th>
             <th class="px-4 py-3">عملیات</th>
@@ -165,8 +240,11 @@ async function issueReceipt(exp) {
             <td class="px-4 py-2.5 font-medium">{{ e.title }}</td>
             <td class="px-4 py-2.5 text-xs">{{ e.category?.name || '—' }}</td>
             <td class="px-4 py-2.5 text-xs">{{ e.counterpartyName || e.person?.fullName || '—' }}</td>
-            <td class="px-4 py-2.5 text-xs tabular-nums">
-              {{ formatJalali(e.occurredAt) }} / {{ e.paidAt ? formatJalali(e.paidAt) : '—' }}
+            <td class="px-4 py-2.5 text-xs tabular-nums whitespace-nowrap">
+              {{ formatJalali(e.occurredAt) }}
+            </td>
+            <td class="px-4 py-2.5 text-xs tabular-nums whitespace-nowrap">
+              {{ e.paidAt ? formatJalali(e.paidAt) : '—' }}
             </td>
             <td class="px-4 py-2.5 font-semibold text-rose-600"><SharedMoneyDisplay :value="e.amount" /></td>
             <td class="px-4 py-2.5">
@@ -175,7 +253,7 @@ async function issueReceipt(exp) {
               </UBadge>
             </td>
             <td class="px-4 py-2.5">
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <UButton
                   v-if="e.status === 'UNPAID' || e.status === 'DRAFT'"
                   size="xs"
@@ -196,7 +274,25 @@ async function issueReceipt(exp) {
                 >
                   رسید داخلی
                 </UButton>
-                <span v-else class="text-xs text-teal-700">{{ e.receipts[0].receiptNumber }}</span>
+                <UButton
+                  v-if="!e.receipts?.length"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-upload"
+                  @click="openExternalReceiptModal(e)"
+                >
+                  رسید خارجی
+                </UButton>
+                <template v-else>
+                  <NuxtLink
+                    :to="`/receipts?search=${encodeURIComponent(e.receipts[0].receiptNumber)}`"
+                    class="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                  >
+                    <UIcon name="i-lucide-file-check-2" class="h-3.5 w-3.5" />
+                    <span>{{ e.receipts[0].receiptNumber }}</span>
+                  </NuxtLink>
+                </template>
               </div>
             </td>
           </tr>
@@ -295,5 +391,57 @@ async function issueReceipt(exp) {
       :categories="catsRes?.data || []"
       @updated="refreshCategories"
     />
+
+    <!-- مودال آپلود رسید خارجی مستقیم برای هزینه -->
+    <UModal v-model:open="externalReceiptModal" title="ثبت و آپلود رسید خارجی برای هزینه">
+      <template #body>
+        <div class="space-y-3">
+          <UAlert v-if="errorMsg" color="error" :title="errorMsg" />
+          <div v-if="externalReceiptTarget" class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+            <div class="font-semibold text-slate-900">{{ externalReceiptTarget.title }}</div>
+            <div class="mt-0.5">
+              شماره هزینه: <span class="tabular-nums">{{ externalReceiptTarget.transactionNumber }}</span> •
+              مبلغ: <SharedMoneyDisplay :value="externalReceiptTarget.amount" />
+            </div>
+          </div>
+          <UFormField label="فایل رسید / فاکتور (JPG، PNG یا PDF)" required>
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.pdf"
+              class="block w-full text-xs text-slate-600"
+              @change="onExternalFileChange"
+            >
+          </UFormField>
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField label="پرداخت‌کننده">
+              <UInput v-model="externalReceiptForm.payerName" class="w-full" />
+            </UFormField>
+            <UFormField label="دریافت‌کننده وجه">
+              <UInput v-model="externalReceiptForm.receiverName" class="w-full" />
+            </UFormField>
+          </div>
+          <UFormField label="بابت" required>
+            <UInput v-model="externalReceiptForm.subject" class="w-full" />
+          </UFormField>
+          <UFormField label="تاریخ رسید" required>
+            <SharedJalaliDateInput v-model="externalReceiptForm.issuedAt" />
+          </UFormField>
+          <UFormField label="شماره پیگیری">
+            <UInput v-model="externalReceiptForm.trackingNumber" dir="ltr" class="w-full" />
+          </UFormField>
+          <UFormField label="توضیحات">
+            <UTextarea v-model="externalReceiptForm.description" :rows="2" class="w-full" />
+          </UFormField>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="outline" @click="externalReceiptModal = false">انصراف</UButton>
+          <UButton color="primary" icon="i-lucide-upload" :loading="uploadingExternal" @click="submitExternalReceipt">
+            آپلود و اتصال به هزینه
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
