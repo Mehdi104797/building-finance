@@ -85,7 +85,7 @@ function getResidentDisplay(unit) {
 
 <template>
   <div class="space-y-5">
-    <SharedPageHeader title="مدیریت واحدها" description="اطلاعات واحدها، مالک، ساکن، شماره تماس و مانده حساب هر واحد">
+    <SharedPageHeader title="مدیریت واحدها" description="مشخصات واحدها، مالک، ساکن، شماره تماس و کارت‌های بانکی هر واحد">
       <template #actions>
         <UButton icon="i-lucide-file-spreadsheet" color="neutral" variant="outline" @click="importModalOpen = true">
           ورود از Excel
@@ -132,7 +132,6 @@ function getResidentDisplay(unit) {
             <th class="px-3 py-3 font-semibold">ساکن / موبایل</th>
             <th class="px-3 py-3 font-semibold">وضعیت</th>
             <th class="px-3 py-3 font-semibold">کارت‌ها</th>
-            <th class="px-3 py-3 text-left font-semibold">بدهی / بستانکاری</th>
             <th class="px-3 py-3 font-semibold">جزئیات</th>
           </tr>
         </thead>
@@ -169,15 +168,6 @@ function getResidentDisplay(unit) {
               <UButton :to="`/persons?unitId=${unit.id}`" size="xs" color="neutral" variant="ghost" icon="i-lucide-credit-card">
                 {{ unit.bankCards?.length || 0 }}
               </UButton>
-            </td>
-            <td class="px-3 py-3 text-left text-xs">
-              <div v-if="BigInt(unit.balance?.total?.debtAmount || 0) > 0n" class="text-rose-600">
-                بدهکار: <SharedMoneyDisplay :value="unit.balance.total.debtAmount" />
-              </div>
-              <div v-else-if="BigInt(unit.balance?.total?.creditAmount || 0) > 0n" class="text-teal-700">
-                بستانکار: <SharedMoneyDisplay :value="unit.balance.total.creditAmount" />
-              </div>
-              <span v-else class="text-slate-500">تسویه</span>
             </td>
             <td class="px-3 py-3">
               <UButton :to="`/units/${unit.id}`" size="xs" color="neutral" variant="outline">

@@ -7,11 +7,13 @@ const route = useRoute()
 
 const missingOnly = ref(false)
 const unitFilter = ref('ALL')
+const periodFilter = ref('ALL')
 
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     sourceType: 'UNIT_PAYMENT',
     unitId: unitFilter.value !== 'ALL' ? unitFilter.value : undefined,
+    fiscalPeriodId: periodFilter.value !== 'ALL' ? periodFilter.value : undefined,
     missingReceipt: missingOnly.value ? 'true' : undefined,
     pageSize: 100
   }))
@@ -19,9 +21,11 @@ const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
 const { data: personsRes } = await useFetch('/api/persons', { query: { pageSize: 200 } })
 const { data: accountsRes } = await useFetch('/api/accounts')
+const { data: periodsRes } = await useFetch('/api/periods')
 
 const payments = computed(() => txRes.value?.data || [])
 const unitItems = computed(() => (unitsRes.value?.data || []).map((u) => ({ label: `واحد ${u.unitNumber}`, value: u.id })))
+const periodItems = computed(() => (periodsRes.value?.data || []).map((p) => ({ label: p.title, value: p.id })))
 const personItems = computed(() => (personsRes.value?.data || []).map((p) => ({ label: p.fullName, value: p.id })))
 const accountItems = computed(() => (accountsRes.value?.data || []).map((a) => ({ label: a.title, value: a.id })))
 const methodItems = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label }))
@@ -116,7 +120,7 @@ async function issueReceiptFor(payment) {
 
 <template>
   <div class="space-y-5">
-    <SharedPageHeader title="واریزی واحدها" description="ثبت واریزی واحدها با پیش‌نمایش و ویرایش تخصیص خودکار FIFO و صدور رسید داخلی">
+    <SharedPageHeader title="واریزی واحدها" description="ثبت واریزی‌های ورودی به حساب به تفکیک واحد و ماه شمسی و صدور رسید داخلی">
       <template #actions>
         <UButton color="neutral" variant="outline" icon="i-lucide-file-spreadsheet" @click="excelModalOpen = true">
           افزودن از اکسل صورت‌حساب
@@ -130,6 +134,7 @@ async function issueReceiptFor(payment) {
     <UAlert v-if="errorMsg && !modalOpen" color="error" :title="errorMsg" />
 
     <div class="flex flex-wrap items-center gap-3">
+      <USelect v-model="periodFilter" :items="[{ label: 'همه ماه‌ها', value: 'ALL' }, ...periodItems]" class="w-44" />
       <USelect v-model="unitFilter" :items="[{ label: 'همه واحدها', value: 'ALL' }, ...unitItems]" class="w-48" />
       <UCheckbox v-model="missingOnly" label="فقط واریزی‌های فاقد رسید" />
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
@@ -213,21 +218,6 @@ async function issueReceiptFor(payment) {
           <UFormField label="شماره پیگیری بانکی">
             <UInput v-model="form.trackingNumber" dir="ltr" class="w-full" />
           </UFormField>
-
-          <!-- پیش‌نمایش و ویرایش تخصیص FIFO -->
-          <div v-if="fifoRows.length > 0" class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-2">
-            <div class="text-xs font-bold text-teal-900">تخصیص خودکار FIFO (قابل ویرایش قبل از ثبت)</div>
-            <div v-for="r in fifoRows" :key="r.unitChargeId" class="flex items-center gap-2 text-xs">
-              <span class="flex-1">{{ r.fiscalPeriodTitle }}</span>
-              <SharedMoneyInput v-model="r.allocatedAmount" :show-words="false" class="w-40" />
-            </div>
-            <div v-if="BigInt(fifoRemainder) > 0n" class="text-[11px] text-teal-800">
-              مازاد بستانکاری واحد: <SharedMoneyDisplay :value="fifoRemainder" />
-            </div>
-          </div>
-          <div v-else-if="form.unitId && form.amount" class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-            بدهی بازی برای این واحد یافت نشد؛ کل مبلغ به عنوان بستانکاری واحد ثبت می‌شود.
-          </div>
 
           <UFormField label="توضیحات">
             <UTextarea v-model="form.description" :rows="2" class="w-full" />

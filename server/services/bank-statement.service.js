@@ -318,9 +318,12 @@ export const bankStatementService = {
     ])
 
     const savedMap = new Map(savedEntries.map((e) => [e.fingerprint, e]))
-    const cardMap = new Map()
+    const cardMatchesMap = new Map()
     for (const c of knownCards) {
-      if (c.cardNumber && !cardMap.has(c.cardNumber)) cardMap.set(c.cardNumber, c)
+      if (!c.cardNumber) continue
+      const list = cardMatchesMap.get(c.cardNumber) || []
+      if (!list.some((x) => x.unitId === c.unitId)) list.push(c)
+      cardMatchesMap.set(c.cardNumber, list)
     }
 
     const histAccountMap = new Map()
@@ -333,11 +336,37 @@ export const bankStatementService = {
       }
     }
 
+    const gatewaySettings = await prisma.appSetting.findMany({
+      where: { buildingId: building.id, key: { in: ['apartemana_ibans', 'apartemana_keywords'] } }
+    })
+    const ibanSetting = gatewaySettings.find((s) => s.key === 'apartemana_ibans')?.value || ''
+    const kwSetting = gatewaySettings.find((s) => s.key === 'apartemana_keywords')?.value || ''
+    const gatewayIds = new Set(
+      [
+        ...SHARED_PAYMENT_GATEWAY_IBANS,
+        ...ibanSetting.split(/[\s,;،]+/).map((s) => s.trim().toUpperCase()).filter(Boolean)
+      ]
+    )
+    const gatewayKeywords = kwSetting
+      ? kwSetting.split(/[\n,;،]+/).map((s) => normalizePersianText(s).trim()).filter(Boolean)
+      : [normalizePersianText('مکعب هوشمند پویا')]
+
+    const isGatewayRow = (r) => {
+      if (r.isSharedGateway) return true
+      if (r.sourceIban && gatewayIds.has(r.sourceIban.toUpperCase())) return true
+      if (r.sourceCard && gatewayIds.has(r.sourceCard)) return true
+      if (r.sourceAccount && gatewayIds.has(r.sourceAccount)) return true
+      const descNorm = normalizePersianText(`${r.senderName || ''} ${r.rawDescription || ''}`)
+      return gatewayKeywords.some((kw) => kw && descNorm.includes(kw))
+    }
+
     const rows = parsed.rows.map((r) => {
+      const sharedGw = isGatewayRow(r)
       const saved = savedMap.get(r.fingerprint)
       if (saved) {
         return {
           ...r,
+          isSharedGateway: sharedGw,
           status: 'ALREADY_SAVED',
           unitId: saved.unitId || '',
           partyType: saved.partyType || 'RESIDENT',
@@ -347,16 +376,31 @@ export const bankStatementService = {
         }
       }
 
-      const knownCard = r.sourceCard ? cardMap.get(r.sourceCard) : null
-      if (knownCard) {
+      const matchedCards = r.sourceCard ? (cardMatchesMap.get(r.sourceCard) || []) : []
+      if (matchedCards.length > 1) {
         return {
           ...r,
+          isSharedGateway: sharedGw,
+          status: 'SHARED_MULTI_UNIT_CARD',
+          unitId: '',
+          partyType: 'RESIDENT',
+          matchedBy: `کارت مشترک بین ${matchedCards.length} واحد — لطفاً دستی انتخاب کنید`,
+          sharedUnitIds: matchedCards.map((c) => c.unitId),
+          saveCardToUnit: false,
+          selected: false
+        }
+      }
+      if (matchedCards.length === 1) {
+        const knownCard = matchedCards[0]
+        return {
+          ...r,
+          isSharedGateway: sharedGw,
           status: 'MATCHED_BY_CARD',
           unitId: knownCard.unitId,
           partyType: knownCard.partyType,
-          matchedBy: `کارت ثبت‌شده (${knownCard.holderName})`,
+          matchedBy: `پیشنهاد: کارت ثبت‌شده (${knownCard.holderName})`,
           saveCardToUnit: false,
-          selected: true
+          selected: false
         }
       }
 
@@ -365,22 +409,24 @@ export const bankStatementService = {
       if (histMatch) {
         return {
           ...r,
+          isSharedGateway: sharedGw,
           status: 'MATCHED_BY_HISTORY',
           unitId: histMatch.unitId,
           partyType: histMatch.partyType,
-          matchedBy: 'تشخیص از صورت‌حساب قبلی',
-          saveCardToUnit: Boolean(r.sourceCard),
-          selected: true
+          matchedBy: 'پیشنهاد: تشخیص از صورت‌حساب قبلی',
+          saveCardToUnit: false,
+          selected: false
         }
       }
 
       return {
         ...r,
+        isSharedGateway: sharedGw,
         status: 'NEW',
         unitId: '',
         partyType: 'RESIDENT',
         matchedBy: '',
-        saveCardToUnit: Boolean(r.sourceCard && r.sourceCard.length === 16),
+        saveCardToUnit: false,
         selected: false
       }
     })
@@ -432,6 +478,29 @@ export const bankStatementService = {
       let skippedCount = 0
       let cardsAdded = 0
       let paymentsCreated = 0
+      let incomesCreated = 0
+      let miscIncomeCategory = null
+      if (createPayments) {
+        miscIncomeCategory = await categoryRepository.findByCode('INC_MISC', tx)
+        if (!miscIncomeCategory) {
+          miscIncomeCategory = await tx.financialCategory.findFirst({
+            where: { type: 'INCOME', code: { not: 'INC_UNIT_CHARGE' }, deletedAt: null },
+            orderBy: { sortOrder: 'asc' }
+          })
+        }
+        if (!miscIncomeCategory) {
+          miscIncomeCategory = await categoryRepository.create(
+            {
+              name: 'درآمدهای متفرقه',
+              code: 'INC_MISC',
+              type: 'INCOME',
+              isSystem: false,
+              sortOrder: 99
+            },
+            tx
+          )
+        }
+      }
 
       for (const row of rows) {
         const dup = await tx.bankStatementEntry.findUnique({
@@ -479,20 +548,21 @@ export const bankStatementService = {
           }
         }
 
-        // ثبت پرداخت واقعی در دفتر کل مرکزی (فقط اگر واحد مشخص و تیک ثبت پرداخت روشن باشد)
+        // ثبت پرداخت واقعی یا درآمد متفرقه در دفتر کل مرکزی
         let transactionId = null
-        if (createPayments && unit && accountId) {
+        if (createPayments && accountId && (unit || row.isMiscIncome)) {
           const period = await resolveOpenPeriodForDate(building.id, occurredAt, null, tx)
           const j = toJalaliParts(occurredAt)
-          const txNumber = await nextDocumentNumber(tx, 'PAY', j.jy)
           const method = row.transferKind === 'CARD_TO_CARD' ? 'CARD_TO_CARD' : 'BANK_TRANSFER'
+          const isMisc = Boolean(row.isMiscIncome)
+          const txNumber = await nextDocumentNumber(tx, isMisc ? 'INC' : 'PAY', j.jy)
 
           const paymentTx = await tx.transaction.create({
             data: {
               buildingId: building.id,
               transactionNumber: txNumber,
               type: 'INCOME',
-              sourceType: 'UNIT_PAYMENT',
+              sourceType: isMisc ? 'MISC_INCOME' : 'UNIT_PAYMENT',
               direction: 'IN',
               status: 'POSTED',
               amount: amountBig,
@@ -502,30 +572,35 @@ export const bankStatementService = {
               postedAt: new Date(),
               fiscalPeriodId: period.id,
               accountId,
-              categoryId: chargeCategory.id,
-              unitId: unit.id,
-              payerRole: partyType,
+              categoryId: isMisc ? miscIncomeCategory.id : chargeCategory.id,
+              unitId: unit?.id || null,
+              payerRole: unit ? partyType : null,
               paymentMethod: method,
               trackingNumber: row.trackingCode || row.depositOrderNo || null,
-              title: `واریز بانکی واحد ${unit.unitNumber} (${period.title})`,
+              title: isMisc
+                ? (row.senderName ? `درآمد واریزی بانکی - ${row.senderName}` : (unit ? `درآمد واریزی واحد ${unit.unitNumber}` : `درآمد واریزی بانکی (${period.title})`))
+                : `واریز بانکی واحد ${unit.unitNumber} (${period.title})`,
               description: row.rawDescription
             }
           })
 
-          const fifo = await computeFifoAllocations(unit.id, amountBig, partyType, tx)
-          if (fifo.allocations.length > 0) {
-            await paymentService._applyAllocationsInTx(
-              tx,
-              paymentTx,
-              fifo.allocations.map((a) => ({
-                unitChargeId: a.unitChargeId,
-                allocatedAmount: a.allocatedAmount
-              }))
-            )
+          if (!isMisc && unit) {
+            const fifo = await computeFifoAllocations(unit.id, amountBig, partyType, tx)
+            if (fifo.allocations.length > 0) {
+              await paymentService._applyAllocationsInTx(
+                tx,
+                paymentTx,
+                fifo.allocations.map((a) => ({
+                  unitChargeId: a.unitChargeId,
+                  allocatedAmount: a.allocatedAmount
+                }))
+              )
+            }
           }
 
           transactionId = paymentTx.id
-          paymentsCreated += 1
+          if (isMisc) incomesCreated += 1
+          else paymentsCreated += 1
         }
 
         await tx.bankStatementEntry.create({
@@ -558,10 +633,10 @@ export const bankStatementService = {
         entityType: 'BankStatementEntry',
         entityId: building.id,
         action: 'IMPORT',
-        summary: `تأیید صورت‌حساب بانکی: ${savedCount} ردیف جدید، ${skippedCount} تکراری، ${cardsAdded} کارت جدید، ${paymentsCreated} پرداخت`
+        summary: `تأیید صورت‌حساب بانکی: ${savedCount} ردیف جدید، ${skippedCount} تکراری، ${cardsAdded} کارت جدید، ${paymentsCreated} واریزی، ${incomesCreated} درآمد`
       })
 
-      return { savedCount, skippedCount, cardsAdded, paymentsCreated }
+      return { savedCount, skippedCount, cardsAdded, paymentsCreated, incomesCreated }
     }, { timeout: 30000 })
   }
 }

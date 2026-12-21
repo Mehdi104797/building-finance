@@ -171,7 +171,6 @@ export const NAV_ITEMS = [
   { label: 'واحدها', to: '/units', icon: 'i-lucide-building-2' },
   { label: 'کارت‌های بانکی واحدها', to: '/persons', icon: 'i-lucide-credit-card' },
   { label: 'واریزی‌ها', to: '/payments', icon: 'i-lucide-hand-coins' },
-  { label: 'شارژ و بدهی', to: '/charges', icon: 'i-lucide-receipt-text' },
   { label: 'هزینه‌ها', to: '/expenses', icon: 'i-lucide-wallet' },
   { label: 'درآمدها', to: '/incomes', icon: 'i-lucide-trending-up' },
   { label: 'رسیدها و اسناد', to: '/receipts', icon: 'i-lucide-file-check-2' },

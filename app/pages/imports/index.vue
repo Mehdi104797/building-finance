@@ -4,10 +4,12 @@ import { formatCardNumber } from '#shared/utils/bank-card.js'
 
 const api = useApi()
 const activeTab = ref('bank')
+const bankSection = ref('deposits') // deposits | expenses
 
 // داده‌های مشترک برای انتساب به واحد و حساب مقصد
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
 const { data: accountsRes } = await useFetch('/api/accounts')
+const { data: expCatsRes } = await useFetch('/api/categories', { query: { type: 'EXPENSE' } })
 
 const unitItems = computed(() =>
   (unitsRes.value?.data || []).map((u) => ({
@@ -16,10 +18,11 @@ const unitItems = computed(() =>
   }))
 )
 const accountItems = computed(() => (accountsRes.value?.data || []).map((a) => ({ label: a.title, value: a.id })))
+const expCatItems = computed(() => (expCatsRes.value?.data || []).map((c) => ({ label: c.name, value: c.id })))
 const roleItems = Object.entries(RESPONSIBLE_PARTY_LABELS).map(([value, label]) => ({ value, label }))
 
 // ==========================================
-// تب ۱: تحلیل و ثبت صورت‌حساب بانکی (واریزها)
+// تب ۱: تحلیل و ثبت صورت‌حساب بانکی (واریزها + برداشت‌ها)
 // ==========================================
 const bankFile = ref(null)
 const bankLoading = ref(false)
@@ -29,8 +32,16 @@ const bankSuccess = ref('')
 const bankPreview = ref(null)
 const bankRows = ref([])
 
+const expPreview = ref(null)
+const expRows = ref([])
+const expOnlyNew = ref(true)
+const expSaving = ref(false)
+const expError = ref('')
+const expSuccess = ref('')
+
 const onlyRemaining = ref(true)
-const createPayments = ref(false)
+const hideSharedGateway = ref(true)
+const createPayments = ref(true)
 const targetAccountId = ref('')
 const kindFilter = ref('ALL')
 
@@ -45,8 +56,12 @@ function onBankFileChange(e) {
   bankFile.value = e?.target?.files?.[0] || null
   bankPreview.value = null
   bankRows.value = []
+  expPreview.value = null
+  expRows.value = []
   bankError.value = ''
   bankSuccess.value = ''
+  expError.value = ''
+  expSuccess.value = ''
 }
 
 async function analyzeBankExcel() {
@@ -57,12 +72,22 @@ async function analyzeBankExcel() {
   bankLoading.value = true
   bankError.value = ''
   bankSuccess.value = ''
+  expError.value = ''
+  expSuccess.value = ''
   try {
-    const fd = new FormData()
-    fd.append('file', bankFile.value)
-    const res = await api.post('/api/imports/bank-statement/preview', fd)
-    bankPreview.value = res.data
-    bankRows.value = (res.data.rows || []).map((r) => ({ ...r }))
+    const fd1 = new FormData()
+    fd1.append('file', bankFile.value)
+    const fd2 = new FormData()
+    fd2.append('file', bankFile.value)
+
+    const [depRes, expRes] = await Promise.all([
+      api.post('/api/imports/bank-statement/preview', fd1),
+      api.post('/api/expenses/import/preview', fd2)
+    ])
+    bankPreview.value = depRes.data
+    bankRows.value = (depRes.data.rows || []).map((r) => ({ ...r, isMiscIncome: false }))
+    expPreview.value = expRes.data
+    expRows.value = (expRes.data.rows || []).map((r) => ({ ...r }))
   } catch (err) {
     bankError.value = err.message
   } finally {
@@ -70,9 +95,86 @@ async function analyzeBankExcel() {
   }
 }
 
+const filteredExpRows = computed(() =>
+  expRows.value.filter((r) => !(expOnlyNew.value && r.alreadySaved))
+)
+
+const selectedExpRows = computed(() =>
+  expRows.value.filter((r) => r.selected && !r.alreadySaved)
+)
+
+const allFilteredExpSelected = computed({
+  get: () => {
+    const selectable = filteredExpRows.value.filter((r) => !r.alreadySaved)
+    return selectable.length > 0 && selectable.every((r) => r.selected)
+  },
+  set: (val) => {
+    for (const r of filteredExpRows.value) {
+      if (!r.alreadySaved) r.selected = val
+    }
+  }
+})
+
+async function commitExpenseRows() {
+  const chosen = selectedExpRows.value
+  if (chosen.length === 0) {
+    expError.value = 'حداقل یک برداشت را برای ثبت به‌عنوان هزینه انتخاب کنید.'
+    return
+  }
+  if (!targetAccountId.value) {
+    expError.value = 'انتخاب حساب پرداخت‌کننده الزامی است.'
+    return
+  }
+  const missingTitle = chosen.find((r) => !r.title || r.title.trim().length < 2)
+  if (missingTitle) {
+    expError.value = `لطفاً عنوان هزینه را برای ردیف ${missingTitle.rowNumber} تکمیل کنید.`
+    return
+  }
+  expSaving.value = true
+  expError.value = ''
+  expSuccess.value = ''
+  try {
+    const res = await api.post('/api/expenses/import/commit', {
+      accountId: targetAccountId.value,
+      rows: chosen.map((r) => ({
+        fingerprint: r.fingerprint,
+        statementAccount: expPreview.value.statementAccount || null,
+        rowNumber: r.rowNumber,
+        transferKind: r.transferKind,
+        amount: r.amount,
+        occurredAt: r.occurredAt,
+        transactionTimeText: r.transactionTimeText,
+        sourceCard: r.sourceCard,
+        destinationCard: r.destinationCard,
+        destinationAccount: r.destinationAccount,
+        trackingCode: r.trackingCode,
+        billId: r.billId,
+        payId: r.payId,
+        rawDescription: r.rawDescription,
+        title: r.title,
+        categoryId: r.categoryId,
+        counterpartyName: r.counterpartyName || '',
+        paymentMethod: r.paymentMethod || 'BANK_TRANSFER',
+        note: r.note || ''
+      }))
+    })
+    expSuccess.value = `ذخیره انجام شد: ${res.data.createdCount ?? chosen.length} هزینه جدید ثبت شد.`
+    await analyzeBankExcel()
+  } catch (err) {
+    expError.value = err.message
+  } finally {
+    expSaving.value = false
+  }
+}
+
+const hiddenGatewayCount = computed(() =>
+  bankRows.value.filter((r) => r.isSharedGateway && r.status !== 'ALREADY_SAVED').length
+)
+
 const filteredBankRows = computed(() =>
   bankRows.value.filter((r) => {
     if (onlyRemaining.value && r.status === 'ALREADY_SAVED') return false
+    if (hideSharedGateway.value && r.isSharedGateway) return false
     if (kindFilter.value && kindFilter.value !== 'ALL' && r.transferKind !== kindFilter.value) return false
     return true
   })
@@ -154,10 +256,11 @@ async function commitBankRows() {
         rawDescription: r.rawDescription,
         unitId: r.unitId || null,
         partyType: r.partyType || 'RESIDENT',
-        saveCardToUnit: Boolean(r.saveCardToUnit)
+        saveCardToUnit: Boolean(r.saveCardToUnit),
+        isMiscIncome: Boolean(r.isMiscIncome)
       }))
     })
-    bankSuccess.value = `ذخیره انجام شد: ${res.data.savedCount} ردیف ثبت شد، ${res.data.cardsAdded} کارت بانکی جدید ذخیره شد، ${res.data.paymentsCreated} پرداخت در دفتر مالی ثبت شد.`
+    bankSuccess.value = `ذخیره انجام شد: ${res.data.savedCount} ردیف، ${res.data.cardsAdded} کارت جدید، ${res.data.paymentsCreated} واریزی واحد، ${res.data.incomesCreated || 0} درآمد.`
     // تازه‌سازی وضعیت ردیف‌ها در جدول (موارد ذخیره‌شده خودکار از لیست باقی‌مانده مخفی می‌شوند)
     await analyzeBankExcel()
   } catch (err) {
@@ -214,7 +317,7 @@ const kindItems = [
   <div class="space-y-5">
     <SharedPageHeader
       title="ورود اطلاعات و صورت‌حساب بانکی"
-      description="استخراج خودکار کارت مبدأ، کارت مقصد، شبا، شماره حساب و کد رهگیری از واریزهای صورت‌حساب بانکی"
+      description="یک‌بار اکسل صورت‌حساب بانک را آپلود کنید تا واریزی‌ها (با امکان علامت‌زدن به‌عنوان درآمد) و هزینه‌ها (برداشت‌ها) جداگانه نمایش داده شوند"
     />
 
     <div class="flex gap-2">
@@ -225,7 +328,7 @@ const kindItems = [
         icon="i-lucide-landmark"
         @click="activeTab = 'bank'"
       >
-        صورت‌حساب بانکی (تشخیص واریزها)
+        صورت‌حساب بانکی (واریزی + هزینه)
       </UButton>
       <UButton
         :color="activeTab === 'generic' ? 'primary' : 'neutral'"
@@ -249,15 +352,38 @@ const kindItems = [
             <input type="file" accept=".xlsx" class="block w-full text-xs text-slate-600" @change="onBankFileChange">
           </UFormField>
           <UButton color="primary" icon="i-lucide-scan-search" :loading="bankLoading" @click="analyzeBankExcel">
-            استخراج و بررسی واریزها
+            استخراج واریزی‌ها و هزینه‌ها
           </UButton>
         </div>
         <p class="mt-2 text-[11px] text-slate-500">
-          فقط ردیف‌های با نوع «واریز» بررسی می‌شوند و ردیف‌های تکراری ادغام‌شده در فایل اکسل بانک خودکار حذف می‌گردند.
+          ردیف‌های «واریز» و «برداشت» هم‌زمان استخراج می‌شوند و در دو جدول جداگانه برای بررسی و تأیید نمایش داده می‌شوند.
         </p>
       </div>
 
       <template v-if="bankPreview">
+        <!-- سوئیچ بین جدول واریزی‌ها و جدول هزینه‌ها -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <UButton
+            :color="bankSection === 'deposits' ? 'primary' : 'neutral'"
+            :variant="bankSection === 'deposits' ? 'solid' : 'outline'"
+            size="sm"
+            icon="i-lucide-hand-coins"
+            @click="bankSection = 'deposits'"
+          >
+            واریزی‌ها ({{ bankPreview.summary.remainingCount }} جدید / {{ bankPreview.summary.totalDeposits }} کل)
+          </UButton>
+          <UButton
+            :color="bankSection === 'expenses' ? 'warning' : 'neutral'"
+            :variant="bankSection === 'expenses' ? 'solid' : 'outline'"
+            size="sm"
+            icon="i-lucide-wallet"
+            @click="bankSection = 'expenses'"
+          >
+            هزینه‌ها / برداشت‌ها ({{ expPreview?.summary?.newWithdrawalsCount ?? 0 }} جدید / {{ expPreview?.summary?.totalWithdrawals ?? 0 }} کل)
+          </UButton>
+        </div>
+
+        <template v-if="bankSection === 'deposits'">
         <!-- خلاصه آماری -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
@@ -285,7 +411,11 @@ const kindItems = [
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
           <div class="flex flex-wrap items-center gap-4">
             <UCheckbox v-model="onlyRemaining" label="فقط موارد ثبت‌نشده / باقی‌مانده" />
+            <UCheckbox v-model="hideSharedGateway" :label="`چشم‌پوشی از آپارتمانا / مکعب هوشمند پویا (${hiddenGatewayCount})`" />
             <USelect v-model="kindFilter" :items="kindItems" size="xs" class="w-48" />
+            <UButton to="/settings" color="neutral" variant="ghost" size="xs" icon="i-lucide-settings">
+              تنظیم حساب‌های آپارتمانا
+            </UButton>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <UCheckbox v-model="createPayments" label="ثبت هم‌زمان پرداخت در دفتر مالی" />
@@ -334,6 +464,7 @@ const kindItems = [
                 <th class="px-2 py-3">مقصد (کارت / حساب)</th>
                 <th class="px-2 py-3">کد رهگیری / واریز</th>
                 <th class="px-2 py-3">انتساب به واحد</th>
+                <th class="px-2 py-3 text-center">درآمد؟</th>
                 <th class="px-2 py-3">ذخیره کارت</th>
               </tr>
             </thead>
@@ -341,7 +472,7 @@ const kindItems = [
               <tr
                 v-for="r in filteredBankRows"
                 :key="r.fingerprint"
-                :class="r.status === 'ALREADY_SAVED' ? 'bg-slate-50 opacity-55' : (r.status === 'MATCHED_BY_CARD' || r.status === 'MATCHED_BY_HISTORY' ? 'bg-teal-50/40' : '')"
+                :class="r.status === 'ALREADY_SAVED' ? 'bg-slate-50 opacity-55' : (r.status === 'SHARED_MULTI_UNIT_CARD' ? 'bg-amber-50/50' : (r.status === 'MATCHED_BY_CARD' || r.status === 'MATCHED_BY_HISTORY' ? 'bg-teal-50/40' : ''))"
               >
                 <td class="px-2 py-2.5">
                   <UCheckbox v-model="r.selected" :disabled="r.status === 'ALREADY_SAVED'" />
@@ -408,6 +539,15 @@ const kindItems = [
                 </td>
                 <td class="px-2 py-2.5 text-center">
                   <UCheckbox
+                    v-if="r.status !== 'ALREADY_SAVED'"
+                    v-model="r.isMiscIncome"
+                    title="ثبت این واریزی در بخش درآمدهای ساختمان"
+                    @update:model-value="(val) => { if (val) r.selected = true }"
+                  />
+                  <span v-else class="text-slate-300">—</span>
+                </td>
+                <td class="px-2 py-2.5 text-center">
+                  <UCheckbox
                     v-if="r.sourceCard && r.status !== 'ALREADY_SAVED'"
                     v-model="r.saveCardToUnit"
                     title="ذخیره شماره کارت در کارت‌های بانکی واحد"
@@ -418,6 +558,83 @@ const kindItems = [
             </tbody>
           </table>
         </div>
+        </template>
+
+        <!-- بخش هزینه‌ها / برداشت‌ها -->
+        <template v-else-if="bankSection === 'expenses' && expPreview">
+          <UAlert v-if="expError" color="error" :title="expError" />
+          <UAlert v-if="expSuccess" color="success" :title="expSuccess" />
+
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+            <UCheckbox v-model="expOnlyNew" label="فقط برداشت‌های جدید (ثبت‌نشده)" />
+            <div class="flex flex-wrap items-center gap-3">
+              <USelect
+                v-model="targetAccountId"
+                :items="accountItems"
+                size="xs"
+                placeholder="حساب پرداخت‌کننده"
+                class="w-48"
+              />
+              <UButton
+                color="warning"
+                size="sm"
+                icon="i-lucide-check"
+                :loading="expSaving"
+                :disabled="selectedExpRows.length === 0"
+                @click="commitExpenseRows"
+              >
+                تأیید و ثبت {{ selectedExpRows.length }} هزینه
+              </UButton>
+            </div>
+          </div>
+
+          <SharedEmptyState
+            v-if="filteredExpRows.length === 0"
+            icon="i-lucide-check-circle-2"
+            title="همه برداشت‌های این فایل قبلاً ثبت شده‌اند"
+            description="برداشت جدیدی برای ثبت باقی نمانده است."
+          />
+
+          <div v-else class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table class="w-full text-right text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th class="px-2 py-3"><UCheckbox v-model="allFilteredExpSelected" /></th>
+                  <th class="px-2 py-3">ردیف</th>
+                  <th class="px-2 py-3">زمان / مبلغ</th>
+                  <th class="px-2 py-3">عنوان هزینه</th>
+                  <th class="px-2 py-3">دسته‌بندی</th>
+                  <th class="px-2 py-3">توضیح بانک</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr
+                  v-for="r in filteredExpRows"
+                  :key="r.fingerprint"
+                  :class="r.alreadySaved ? 'bg-slate-50 opacity-55' : ''"
+                >
+                  <td class="px-2 py-2.5">
+                    <UCheckbox v-model="r.selected" :disabled="r.alreadySaved" />
+                  </td>
+                  <td class="px-2 py-2.5 tabular-nums font-semibold">{{ r.rowNumber }}</td>
+                  <td class="px-2 py-2.5 whitespace-nowrap">
+                    <div class="font-bold text-rose-700"><SharedMoneyDisplay :value="r.amount" /></div>
+                    <div class="tabular-nums text-[10px] text-slate-500" dir="ltr">{{ r.transactionTimeText }}</div>
+                  </td>
+                  <td class="px-2 py-2.5 min-w-48">
+                    <UInput v-model="r.title" size="xs" :disabled="r.alreadySaved" placeholder="عنوان هزینه..." />
+                  </td>
+                  <td class="px-2 py-2.5 min-w-40">
+                    <USelect v-model="r.categoryId" :items="expCatItems" size="xs" :disabled="r.alreadySaved" class="w-full" />
+                  </td>
+                  <td class="px-2 py-2.5 max-w-64 truncate text-[11px] text-slate-500" :title="r.rawDescription">
+                    {{ r.rawDescription }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </template>
     </div>
 

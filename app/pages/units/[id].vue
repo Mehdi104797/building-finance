@@ -2,7 +2,6 @@
 import {
   UNIT_STATUS_LABELS,
   RESPONSIBLE_PARTY_LABELS,
-  CHARGE_TYPE_LABELS,
   TRANSACTION_STATUS_LABELS
 } from '#shared/constants/index.js'
 import { formatJalali } from '#shared/utils/jalali.js'
@@ -189,62 +188,6 @@ async function deleteCard(cardId) {
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- خلاصه مالی تفکیک‌شده -->
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">مانده کل واحد</div>
-        <div class="mt-2 text-lg font-bold">
-          <span v-if="BigInt(detail.balance.total.debtAmount) > 0n" class="text-rose-600">
-            بدهکار <SharedMoneyDisplay :value="detail.balance.total.debtAmount" />
-          </span>
-          <span v-else-if="BigInt(detail.balance.total.creditAmount) > 0n" class="text-teal-700">
-            بستانکار <SharedMoneyDisplay :value="detail.balance.total.creditAmount" />
-          </span>
-          <span v-else class="text-slate-600">تسویه</span>
-        </div>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">بدهی / بستانکاری مالک</div>
-        <div class="mt-2 text-sm font-semibold">
-          بدهی: <SharedMoneyDisplay :value="detail.balance.owner.debtAmount" /> |
-          بستانکاری: <SharedMoneyDisplay :value="detail.balance.owner.creditAmount" />
-        </div>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">بدهی / بستانکاری ساکن</div>
-        <div class="mt-2 text-sm font-semibold">
-          بدهی: <SharedMoneyDisplay :value="detail.balance.resident.debtAmount" /> |
-          بستانکاری: <SharedMoneyDisplay :value="detail.balance.resident.creditAmount" />
-        </div>
-      </div>
-    </div>
-
-    <!-- شارژها و مطالبات -->
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <h3 class="mb-3 text-sm font-bold text-slate-900">شارژها و بدهی‌های واحد</h3>
-      <SharedEmptyState v-if="!detail.charges?.length" title="شارژی ثبت نشده است" />
-      <table v-else class="w-full text-right text-sm">
-        <thead>
-          <tr class="border-b border-slate-200 text-xs text-slate-500">
-            <th class="pb-2">دوره</th>
-            <th class="pb-2">نوع</th>
-            <th class="pb-2">مسئول</th>
-            <th class="pb-2">مبلغ</th>
-            <th class="pb-2">مانده</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          <tr v-for="c in detail.charges" :key="c.id">
-            <td class="py-2">{{ c.fiscalPeriod.title }}</td>
-            <td class="py-2 text-xs">{{ CHARGE_TYPE_LABELS[c.chargeType] }}</td>
-            <td class="py-2 text-xs">{{ RESPONSIBLE_PARTY_LABELS[c.responsiblePartyType] }}</td>
-            <td class="py-2"><SharedMoneyDisplay :value="c.amount" /></td>
-            <td class="py-2 font-semibold text-rose-600"><SharedMoneyDisplay :value="c.remainingAmount" /></td>
-          </tr>
-        </tbody>
-      </table>
     </div>
 
     <!-- تراکنش‌ها -->

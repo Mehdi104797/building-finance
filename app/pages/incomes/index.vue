@@ -5,12 +5,28 @@ import { formatJalali } from '#shared/utils/jalali.js'
 const api = useApi()
 const route = useRoute()
 
+const periodFilter = ref('ALL')
+const sourceFilter = ref('MISC_INCOME')
+
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
-  query: { type: 'INCOME', pageSize: 100 }
+  query: computed(() => ({
+    type: 'INCOME',
+    fiscalPeriodId: periodFilter.value !== 'ALL' ? periodFilter.value : undefined,
+    sourceType: sourceFilter.value !== 'ALL' ? sourceFilter.value : undefined,
+    pageSize: 100
+  }))
 })
 const { data: catsRes } = await useFetch('/api/categories', { query: { type: 'INCOME' } })
 const { data: accountsRes } = await useFetch('/api/accounts')
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
+const { data: periodsRes } = await useFetch('/api/periods')
+
+const periodItems = computed(() => (periodsRes.value?.data || []).map((p) => ({ label: p.title, value: p.id })))
+const sourceItems = [
+  { label: 'همه منابع', value: 'ALL' },
+  { label: 'فقط سایر درآمدها', value: 'MISC_INCOME' },
+  { label: 'فقط واریزی واحدها', value: 'UNIT_PAYMENT' }
+]
 
 const incomes = computed(() => txRes.value?.data || [])
 // جلوگیری از ثبت مجدد شارژ واحدها در فرم درآمدهای متفرقه
@@ -77,8 +93,14 @@ async function submitIncome() {
       color="info"
       variant="subtle"
       icon="i-lucide-shield-check"
-      description="واریزی شارژ واحدها به صورت خودکار از بخش «واریزی‌ها» در این فهرست نمایش داده می‌شوند و نباید مجدداً اینجا ثبت شوند."
+      description="به‌صورت پیش‌فرض فقط درآمدهای متفرقه (شامل واریزی‌هایی که در ورود اکسل به‌عنوان «درآمد» مشخص شده‌اند) نمایش داده می‌شوند. برای مشاهده واریزی واحدها می‌توانید فیلتر منبع را تغییر دهید."
     />
+
+    <div class="flex flex-wrap items-center gap-3">
+      <USelect v-model="periodFilter" :items="[{ label: 'همه ماه‌ها', value: 'ALL' }, ...periodItems]" class="w-44" />
+      <USelect v-model="sourceFilter" :items="sourceItems" class="w-48" />
+      <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
+    </div>
 
     <SharedEmptyState v-if="!pending && incomes.length === 0" icon="i-lucide-trending-up" title="درآمدی ثبت نشده است" />
 

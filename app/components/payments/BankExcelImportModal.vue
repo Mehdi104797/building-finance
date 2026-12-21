@@ -106,13 +106,19 @@ const filteredRows = computed(() =>
 )
 
 const selectedRows = computed(() =>
-  rows.value.filter((r) => r.selected && r.status !== 'ALREADY_SAVED' && r.unitId)
+  rows.value.filter((r) => r.selected && r.status !== 'ALREADY_SAVED' && (r.unitId || r.isMiscIncome))
 )
 
 function onUnitSelect(row, unitId) {
   const cleanId = !unitId || unitId === 'NONE' ? '' : unitId
   row.unitId = cleanId
-  row.selected = Boolean(cleanId)
+  row.selected = Boolean(cleanId || row.isMiscIncome)
+}
+
+function onIncomeToggle(row, val) {
+  row.isMiscIncome = Boolean(val)
+  if (row.isMiscIncome) row.selected = true
+  else if (!row.unitId) row.selected = false
 }
 
 function applyCardUnitToMatchingRows(row) {
@@ -140,7 +146,7 @@ function applyCardUnitToMatchingRows(row) {
 async function confirmAndSave() {
   const chosen = selectedRows.value
   if (chosen.length === 0) {
-    errorMsg.value = 'حداقل برای یک واریزی واحد انتخاب کنید.'
+    errorMsg.value = 'حداقل برای یک واریزی واحد انتخاب کنید یا آن را به‌عنوان درآمد علامت بزنید.'
     return
   }
   if (!accountId.value) {
@@ -173,7 +179,8 @@ async function confirmAndSave() {
         rawDescription: r.rawDescription,
         unitId: r.unitId,
         partyType: r.partyType || 'RESIDENT',
-        saveCardToUnit: Boolean(r.saveCardToUnit)
+        saveCardToUnit: Boolean(r.saveCardToUnit),
+        isMiscIncome: Boolean(r.isMiscIncome)
       }))
     })
     commitResult.value = res.data
@@ -269,6 +276,7 @@ async function confirmAndSave() {
                 <th class="px-2 py-2.5">کارت / شبا مبدأ</th>
                 <th class="px-2 py-2.5">کد رهگیری</th>
                 <th class="px-2 py-2.5">انتساب به واحد (قابل جست‌وجو)</th>
+                <th class="px-2 py-2.5 text-center">درآمد؟</th>
                 <th class="px-2 py-2.5 text-center">ثبت کارت</th>
               </tr>
             </thead>
@@ -279,7 +287,7 @@ async function confirmAndSave() {
                 :class="r.status === 'ALREADY_SAVED' ? 'bg-slate-50 opacity-55' : (r.status === 'MATCHED_BY_CARD' || r.status === 'MATCHED_BY_HISTORY' ? 'bg-teal-50/40' : '')"
               >
                 <td class="px-2 py-2 align-top">
-                  <UCheckbox v-model="r.selected" :disabled="r.status === 'ALREADY_SAVED' || !r.unitId" />
+                  <UCheckbox v-model="r.selected" :disabled="r.status === 'ALREADY_SAVED' || (!r.unitId && !r.isMiscIncome)" />
                 </td>
                 <td class="px-2 py-2 whitespace-nowrap align-top">
                   <div class="font-bold text-teal-800"><SharedMoneyDisplay :value="r.amount" /></div>
@@ -342,6 +350,15 @@ async function confirmAndSave() {
                 </td>
                 <td class="px-2 py-2 text-center align-top">
                   <UCheckbox
+                    v-if="r.status !== 'ALREADY_SAVED'"
+                    :model-value="Boolean(r.isMiscIncome)"
+                    title="ثبت این واریزی در بخش درآمدهای ساختمان"
+                    @update:model-value="(val) => onIncomeToggle(r, val)"
+                  />
+                  <span v-else class="text-slate-300">—</span>
+                </td>
+                <td class="px-2 py-2 text-center align-top">
+                  <UCheckbox
                     v-if="r.sourceCard && r.status !== 'ALREADY_SAVED'"
                     v-model="r.saveCardToUnit"
                     title="ذخیره کارت بانکی برای این واحد"
@@ -360,10 +377,14 @@ async function confirmAndSave() {
           <UIcon name="i-lucide-check-circle-2" class="h-7 w-7" />
         </div>
         <h3 class="text-base font-bold text-slate-900">واریزی‌ها و کارت‌های بانکی با موفقیت ثبت شدند</h3>
-        <div class="grid grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           <div class="rounded-xl bg-teal-50 p-3">
-            <div class="text-teal-700">واریزی ثبت‌شده</div>
+            <div class="text-teal-700">واریزی واحد ثبت‌شده</div>
             <div class="mt-1 text-lg font-bold text-teal-900">{{ commitResult.paymentsCreated }}</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 p-3">
+            <div class="text-emerald-700">درآمد ثبت‌شده</div>
+            <div class="mt-1 text-lg font-bold text-emerald-900">{{ commitResult.incomesCreated || 0 }}</div>
           </div>
           <div class="rounded-xl bg-teal-50 p-3">
             <div class="text-teal-700">کارت جدید ذخیره‌شده</div>

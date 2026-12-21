@@ -22,6 +22,8 @@ const buildingForm = reactive({
 
 const displayCurrencySetting = ref('TOMAN')
 const receiptFooterNote = ref('')
+const apartemanaIbans = ref('IR420610000004001003890980')
+const apartemanaKeywords = ref('مکعب هوشمند پویا')
 
 watch(
   buildingRes,
@@ -47,11 +49,15 @@ watch(
     const list = res?.data || []
     const curr = list.find((s) => s.key === 'display_currency')?.value
     const footer = list.find((s) => s.key === 'receipt_footer_note')?.value
+    const apIbans = list.find((s) => s.key === 'apartemana_ibans')?.value
+    const apKw = list.find((s) => s.key === 'apartemana_keywords')?.value
     if (curr) {
       displayCurrencySetting.value = curr
       setCurrency(curr)
     }
     if (footer) receiptFooterNote.value = footer
+    if (apIbans) apartemanaIbans.value = apIbans
+    if (apKw) apartemanaKeywords.value = apKw
   },
   { immediate: true }
 )
@@ -65,7 +71,9 @@ async function saveAll() {
     await api.put('/api/settings', {
       settings: [
         { key: 'display_currency', value: displayCurrencySetting.value },
-        { key: 'receipt_footer_note', value: receiptFooterNote.value }
+        { key: 'receipt_footer_note', value: receiptFooterNote.value },
+        { key: 'apartemana_ibans', value: apartemanaIbans.value },
+        { key: 'apartemana_keywords', value: apartemanaKeywords.value }
       ]
     })
     setCurrency(displayCurrencySetting.value)
@@ -126,6 +134,21 @@ async function uploadAsset(kind, event) {
         <UFormField label="متن پانویس رسید داخلی">
           <UInput v-model="receiptFooterNote" class="w-full" />
         </UFormField>
+      </div>
+
+      <div class="space-y-3 border-t border-slate-200 pt-4">
+        <h4 class="text-xs font-bold text-slate-800">حساب‌ها و درگاه آپارتمانا (گروه نرم‌افزاری مکعب هوشمند پویا)</h4>
+        <p class="text-[11px] text-slate-500">
+          اگر شماره شبا، کارت، حساب یا نام فرستنده آپارتمانا تغییر کرد، موارد جدید را با کاما یا خط جدید وارد و ذخیره کنید تا در ورود اکسل بانک به‌صورت خودکار تشخیص داده شوند.
+        </p>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <UFormField label="شماره شبا / کارت / حساب‌ها (هر مورد در یک خط یا با کاما)">
+            <UTextarea v-model="apartemanaIbans" dir="ltr" :rows="2" placeholder="IR420610000004001003890980" class="w-full font-mono text-xs" />
+          </UFormField>
+          <UFormField label="کلیدواژه‌های نام فرستنده / توضیحات">
+            <UTextarea v-model="apartemanaKeywords" :rows="2" placeholder="مکعب هوشمند پویا" class="w-full text-xs" />
+          </UFormField>
+        </div>
       </div>
 
       <div class="flex justify-end">
