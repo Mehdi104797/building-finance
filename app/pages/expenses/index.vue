@@ -15,6 +15,8 @@ const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
 })
 const { data: catsRes, refresh: refreshCategories } = await useFetch('/api/categories', { query: { type: 'EXPENSE' } })
 const { data: accountsRes } = await useFetch('/api/accounts')
+const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
+const { data: buildingRes } = await useFetch('/api/building')
 
 const expenses = computed(() => txRes.value?.data || [])
 const catItems = computed(() => (catsRes.value?.data || []).map((c) => ({ label: c.name, value: c.id })))
@@ -33,6 +35,8 @@ const externalReceiptModal = ref(false)
 const externalReceiptTarget = ref(null)
 const externalReceiptFile = ref(null)
 const uploadingExternal = ref(false)
+const internalReceiptModal = ref(false)
+const internalReceiptPrefill = ref(null)
 const payModal = ref(false)
 const payingTarget = ref(null)
 const saving = ref(false)
@@ -113,17 +117,21 @@ async function submitPayNow() {
   }
 }
 
-async function issueReceipt(exp) {
-  issuingId.value = exp.id
-  errorMsg.value = ''
-  try {
-    await api.post('/api/receipts/internal', { transactionId: exp.id })
-    await refresh()
-  } catch (err) {
-    errorMsg.value = err.message
-  } finally {
-    issuingId.value = null
+function issueReceipt(exp) {
+  internalReceiptPrefill.value = {
+    transactionId: exp.id,
+    templateType: 'EXPENSE_MINUTES',
+    payerName: buildingRes.value?.data?.name || 'ساختمان',
+    receiverName: exp.counterpartyName || exp.person?.fullName || '',
+    amount: exp.amount,
+    subject: exp.title,
+    unitId: exp.unitId || 'NONE',
+    paymentMethod: exp.paymentMethod || 'BANK_TRANSFER',
+    trackingNumber: exp.trackingNumber || '',
+    rawDate: exp.paidAt || exp.occurredAt,
+    description: exp.description || ''
   }
+  internalReceiptModal.value = true
 }
 
 const externalReceiptForm = reactive({
@@ -390,6 +398,14 @@ async function submitExternalReceipt() {
       type="EXPENSE"
       :categories="catsRes?.data || []"
       @updated="refreshCategories"
+    />
+
+    <ReceiptsInternalReceiptModal
+      v-model="internalReceiptModal"
+      :units="unitsRes?.data || []"
+      :manager-name="buildingRes?.data?.managerName || ''"
+      :prefill="internalReceiptPrefill"
+      @issued="refresh"
     />
 
     <!-- مودال آپلود رسید خارجی مستقیم برای هزینه -->

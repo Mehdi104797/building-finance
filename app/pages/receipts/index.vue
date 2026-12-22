@@ -14,8 +14,10 @@ const { data, pending, refresh } = await useFetch('/api/receipts', {
   }))
 })
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
+const { data: buildingRes } = await useFetch('/api/building')
 
 const receipts = computed(() => data.value?.data || [])
+const managerName = computed(() => buildingRes.value?.data?.managerName || '')
 const unitItems = computed(() => [{ label: 'ندارد', value: 'NONE' }, ...(unitsRes.value?.data || []).map((u) => ({ label: `واحد ${u.unitNumber}`, value: u.id }))])
 const methodItems = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label }))
 const typeItems = [{ label: 'همه', value: 'ALL' }, ...Object.entries(RECEIPT_TYPE_LABELS).map(([value, label]) => ({ value, label }))]
@@ -25,18 +27,6 @@ const externalModal = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
 const selectedFile = ref(null)
-
-const internalForm = reactive({
-  payerName: '',
-  receiverName: '',
-  amount: '',
-  subject: '',
-  unitId: 'NONE',
-  paymentMethod: 'BANK_TRANSFER',
-  trackingNumber: '',
-  issuedAt: '',
-  description: ''
-})
 
 const externalForm = reactive({
   payerName: '',
@@ -52,23 +42,6 @@ const externalForm = reactive({
 
 function onFileChange(e) {
   selectedFile.value = e?.target?.files?.[0] || null
-}
-
-async function submitInternal() {
-  saving.value = true
-  errorMsg.value = ''
-  try {
-    await api.post('/api/receipts/internal', {
-      ...internalForm,
-      unitId: internalForm.unitId && internalForm.unitId !== 'NONE' ? internalForm.unitId : null
-    })
-    internalModal.value = false
-    await refresh()
-  } catch (err) {
-    errorMsg.value = err.message
-  } finally {
-    saving.value = false
-  }
 }
 
 async function submitExternal() {
@@ -157,32 +130,12 @@ async function submitExternal() {
       </table>
     </div>
 
-    <UModal v-model:open="internalModal" title="صدور رسید داخلی (بدون ثبت تراکنش جدید)">
-      <template #body>
-        <div class="space-y-3">
-          <UAlert v-if="errorMsg" color="error" :title="errorMsg" />
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="پرداخت‌کننده" required><UInput v-model="internalForm.payerName" class="w-full" /></UFormField>
-            <UFormField label="دریافت‌کننده" required><UInput v-model="internalForm.receiverName" class="w-full" /></UFormField>
-          </div>
-          <UFormField label="مبلغ" required><SharedMoneyInput v-model="internalForm.amount" /></UFormField>
-          <UFormField label="بابت" required><UInput v-model="internalForm.subject" class="w-full" /></UFormField>
-          <div class="grid grid-cols-2 gap-3">
-            <UFormField label="واحد"><USelect v-model="internalForm.unitId" :items="unitItems" class="w-full" /></UFormField>
-            <UFormField label="روش پرداخت"><USelect v-model="internalForm.paymentMethod" :items="methodItems" class="w-full" /></UFormField>
-          </div>
-          <UFormField label="تاریخ صدور" required><SharedJalaliDateInput v-model="internalForm.issuedAt" /></UFormField>
-          <UFormField label="شماره پیگیری"><UInput v-model="internalForm.trackingNumber" dir="ltr" class="w-full" /></UFormField>
-          <UFormField label="توضیحات"><UTextarea v-model="internalForm.description" :rows="2" class="w-full" /></UFormField>
-        </div>
-      </template>
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="outline" @click="internalModal = false">انصراف</UButton>
-          <UButton color="primary" :loading="saving" @click="submitInternal">صدور PNG و PDF</UButton>
-        </div>
-      </template>
-    </UModal>
+    <ReceiptsInternalReceiptModal
+      v-model="internalModal"
+      :units="unitsRes?.data || []"
+      :manager-name="managerName"
+      @issued="refresh"
+    />
 
     <UModal v-model:open="externalModal" title="ثبت و آپلود رسید خارجی">
       <template #body>

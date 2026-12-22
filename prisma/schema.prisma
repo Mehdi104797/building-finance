@@ -500,6 +500,7 @@ model Receipt {
   buildingId         String         @map("building_id") @db.Uuid
   receiptNumber      String         @unique @map("receipt_number")
   type               ReceiptType
+  templateType       String         @default("PAYMENT_RECEIPT") @map("template_type")
   transactionId      String?        @map("transaction_id") @db.Uuid
   unitId             String?        @map("unit_id") @db.Uuid
   issuedAt           DateTime       @map("issued_at") @db.Date
@@ -511,6 +512,8 @@ model Receipt {
   paymentMethod      PaymentMethod? @map("payment_method")
   trackingNumber     String?        @map("tracking_number")
   description        String?
+  signatories        Json?
+  lineItems          Json?          @map("line_items")
   fileDocumentId     String?        @map("file_document_id") @db.Uuid
   pdfDocumentId      String?        @map("pdf_document_id") @db.Uuid
   pngDocumentId      String?        @map("png_document_id") @db.Uuid

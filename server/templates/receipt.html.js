@@ -20,6 +20,7 @@ export function buildInternalReceiptHtml({
   buildingAddress = '',
   buildingPhone = '',
   receiptNumber,
+  templateType = 'PAYMENT_RECEIPT',
   issuedAt,
   payerName,
   receiverName,
@@ -30,6 +31,8 @@ export function buildInternalReceiptHtml({
   paymentMethod = null,
   trackingNumber = null,
   description = '',
+  signatories = null,
+  lineItems = null,
   footerNote = 'این رسید توسط سامانه مدیریت مالی ساختمان صادر شده است.',
   displayCurrency = 'TOMAN',
   fontCss = '',
@@ -42,6 +45,57 @@ export function buildInternalReceiptHtml({
     : formatMoney(amountRial, { currency: 'TOMAN' })
   const methodLabel = paymentMethod ? (PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod) : '-'
   const dateLabel = formatJalali(issuedAt, { longMonth: true })
+  const isExpenseMinutes = templateType === 'EXPENSE_MINUTES'
+  const headerSubtitle = isExpenseMinutes
+    ? 'صورت‌جلسه هزینه / گواهی خرید و خدمات (فاقد فاکتور رسمی)'
+    : 'رسید رسمی دریافت / پرداخت وجه'
+
+  const effectiveSignatories = (Array.isArray(signatories) && signatories.length > 0)
+    ? signatories
+    : (isExpenseMinutes
+        ? [
+            { role: 'مدیر ساختمان', name: '', useBuildingStamp: true },
+            { role: 'شاهد اول', name: '', useBuildingStamp: false },
+            { role: 'شاهد دوم', name: '', useBuildingStamp: false }
+          ]
+        : [
+            { role: 'امضای پرداخت‌کننده', name: payerName || '', useBuildingStamp: false },
+            { role: 'مهر و امضای دریافت‌کننده / مدیر ساختمان', name: receiverName || '', useBuildingStamp: true }
+          ])
+
+  const itemsList = Array.isArray(lineItems) && lineItems.length > 0 ? lineItems : []
+
+  // فقط فیلدهای پرشده در جدول مشخصات نمایش داده شوند
+  const optionalCells = []
+  if (unitNumber && String(unitNumber).trim()) {
+    optionalCells.push({ label: 'شماره واحد', value: toPersianDigits(unitNumber) })
+  }
+  if (paymentMethod && methodLabel && methodLabel !== '-') {
+    optionalCells.push({ label: 'روش پرداخت', value: methodLabel })
+  }
+  if (trackingNumber && String(trackingNumber).trim()) {
+    optionalCells.push({ label: 'شماره پیگیری', value: toPersianDigits(trackingNumber) })
+  }
+  const optionalRowsHtml = []
+  for (let i = 0; i < optionalCells.length; i += 2) {
+    const first = optionalCells[i]
+    const second = optionalCells[i + 1]
+    if (second) {
+      optionalRowsHtml.push(`
+          <tr>
+            <td class="label">${escapeHtml(first.label)}</td>
+            <td class="value">${escapeHtml(first.value)}</td>
+            <td class="label">${escapeHtml(second.label)}</td>
+            <td class="value">${escapeHtml(second.value)}</td>
+          </tr>`)
+    } else {
+      optionalRowsHtml.push(`
+          <tr>
+            <td class="label">${escapeHtml(first.label)}</td>
+            <td class="value" colspan="3">${escapeHtml(first.value)}</td>
+          </tr>`)
+    }
+  }
 
   return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -178,7 +232,44 @@ export function buildInternalReceiptHtml({
       color: #334155;
       background: #f8fafc;
       min-height: 30px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      white-space: pre-line;
+      line-height: 1.65;
+    }
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 10px;
+    }
+    .items-table th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      padding: 4px 8px;
+      text-align: right;
+    }
+    .items-table td {
+      border: 1px solid #e2e8f0;
+      padding: 4px 8px;
+      color: #0f172a;
+    }
+    .items-table td.num {
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sig-name {
+      margin-top: 3px;
+      font-size: 10px;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .sig-blank {
+      margin-top: 4px;
+      font-size: 9.5px;
+      color: #64748b;
     }
     .signatures {
       display: flex;
@@ -224,10 +315,10 @@ export function buildInternalReceiptHtml({
       <div class="header">
         <div class="header-title">
           <h1>${escapeHtml(buildingName)}</h1>
-          <p>رسید رسمی دریافت / پرداخت وجه${buildingAddress ? ' — ' + escapeHtml(buildingAddress) : ''}</p>
+          <p>${escapeHtml(headerSubtitle)}${buildingAddress ? ' — ' + escapeHtml(buildingAddress) : ''}</p>
         </div>
         <div class="header-meta">
-          <div>شماره رسید: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
+          <div>${isExpenseMinutes ? 'شماره سند' : 'شماره رسید'}: <strong>${escapeHtml(toPersianDigits(receiptNumber))}</strong></div>
           <div>تاریخ صدور: <strong>${escapeHtml(dateLabel)}</strong></div>
         </div>
       </div>
@@ -255,34 +346,49 @@ export function buildInternalReceiptHtml({
             <td class="label">بابت</td>
             <td class="value" colspan="3">${escapeHtml(subject)}</td>
           </tr>
-          <tr>
-            <td class="label">شماره واحد</td>
-            <td class="value">${unitNumber ? escapeHtml(toPersianDigits(unitNumber)) : '—'}</td>
-            <td class="label">روش پرداخت</td>
-            <td class="value">${escapeHtml(methodLabel)}</td>
-          </tr>
-          <tr>
-            <td class="label">شماره پیگیری</td>
-            <td class="value" colspan="3">${trackingNumber ? escapeHtml(toPersianDigits(trackingNumber)) : '—'}</td>
-          </tr>
+          ${optionalRowsHtml.join('')}
         </table>
 
+        ${itemsList.length > 0 ? `
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width: 36px; text-align: center;">ردیف</th>
+              <th>شرح بابت / ردیف بدهی</th>
+              <th style="width: 140px; text-align: left;">مبلغ</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsList.map((item, idx) => `
+              <tr>
+                <td style="text-align: center;">${escapeHtml(toPersianDigits(idx + 1))}</td>
+                <td>${escapeHtml(item.title)}</td>
+                <td class="num">${escapeHtml(formatMoney(item.amount, { currency: displayCurrency }))}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        ` : ''}
+
+        ${description && String(description).trim() ? `
         <div class="description-box">
-          <strong>توضیحات:</strong> ${description ? escapeHtml(description) : '—'}
+          <strong>${isExpenseMinutes ? 'شرح کامل خرید / خدمات انجام‌شده:' : 'توضیحات:'}</strong> ${escapeHtml(description)}
         </div>
+        ` : ''}
 
         <div class="signatures">
-          <div class="sig-box">
-            <div class="sig-area"></div>
-            <div>امضای پرداخت‌کننده</div>
-          </div>
-          <div class="sig-box">
-            <div class="sig-area">
-              ${stampDataUri ? `<img src="${stampDataUri}" alt="مهر ساختمان" />` : ''}
-              ${signatureDataUri ? `<img src="${signatureDataUri}" alt="امضای مدیر" />` : ''}
+          ${effectiveSignatories.map((sig) => `
+            <div class="sig-box">
+              <div class="sig-area">
+                ${sig.useBuildingStamp && stampDataUri ? `<img src="${stampDataUri}" alt="مهر ساختمان" />` : ''}
+                ${sig.useBuildingStamp && signatureDataUri ? `<img src="${signatureDataUri}" alt="امضای مدیر" />` : ''}
+              </div>
+              <div style="font-weight: 700; color: #334155;">${escapeHtml(sig.role)}</div>
+              ${sig.name && String(sig.name).trim()
+                ? `<div class="sig-name">${escapeHtml(sig.name)}</div>`
+                : '<div class="sig-blank">نام و امضا: ..............................</div>'}
             </div>
-            <div>مهر و امضای دریافت‌کننده / مدیر ساختمان</div>
-          </div>
+          `).join('')}
         </div>
       </div>
 

@@ -60,6 +60,7 @@ export const receiptService = {
     transactionId = null,
     unitId = null,
     issuedAt = null,
+    templateType = null,
     payerName,
     receiverName,
     amount = null,
@@ -67,6 +68,8 @@ export const receiptService = {
     paymentMethod = null,
     trackingNumber = null,
     description = '',
+    signatories = null,
+    lineItems = null,
     reissueOfReceiptId = null,
     displayCurrency = null
   }) {
@@ -112,6 +115,31 @@ export const receiptService = {
 
     const amountInWords = amountToPersianWords(finalAmount, currency)
 
+    const finalTemplateType = templateType || (linkedTx?.type === 'EXPENSE' ? 'EXPENSE_MINUTES' : 'PAYMENT_RECEIPT')
+    const finalSignatories = (Array.isArray(signatories) && signatories.length > 0)
+      ? signatories.map((s) => ({
+          role: String(s.role || '').trim(),
+          name: String(s.name || '').trim(),
+          useBuildingStamp: Boolean(s.useBuildingStamp)
+        }))
+      : (finalTemplateType === 'EXPENSE_MINUTES'
+          ? [
+              { role: 'مدیر ساختمان', name: building.managerName || '', useBuildingStamp: true },
+              { role: 'شاهد اول', name: '', useBuildingStamp: false },
+              { role: 'شاهد دوم', name: '', useBuildingStamp: false }
+            ]
+          : [
+              { role: 'امضای پرداخت‌کننده', name: finalPayer || '', useBuildingStamp: false },
+              { role: 'مهر و امضای دریافت‌کننده / مدیر ساختمان', name: finalReceiver || '', useBuildingStamp: true }
+            ])
+
+    const finalLineItems = (Array.isArray(lineItems) && lineItems.length > 0)
+      ? lineItems.map((it) => ({
+          title: String(it.title || '').trim(),
+          amount: String(it.amount)
+        }))
+      : null
+
     // دریافت شماره رسید اتمیک پیش از رندر HTML
     const j = toJalaliParts(finalDate)
     const receiptNumber = await prisma.$transaction((tx) => nextDocumentNumber(tx, 'R', j.jy))
@@ -128,6 +156,7 @@ export const receiptService = {
       buildingAddress: building.address || '',
       buildingPhone: building.managerPhone || '',
       receiptNumber,
+      templateType: finalTemplateType,
       issuedAt: finalDate,
       payerName: finalPayer,
       receiverName: finalReceiver,
@@ -138,6 +167,8 @@ export const receiptService = {
       paymentMethod: finalMethod,
       trackingNumber: finalTracking,
       description,
+      signatories: finalSignatories,
+      lineItems: finalLineItems,
       footerNote: footerSetting?.value || undefined,
       displayCurrency: currency,
       fontCss,
@@ -193,6 +224,7 @@ export const receiptService = {
             buildingId: building.id,
             receiptNumber,
             type: 'INTERNAL',
+            templateType: finalTemplateType,
             transactionId: linkedTx?.id || null,
             unitId: effectiveUnit?.id || null,
             issuedAt: finalDate,
@@ -204,6 +236,8 @@ export const receiptService = {
             paymentMethod: finalMethod,
             trackingNumber: finalTracking,
             description: description || null,
+            signatories: finalSignatories,
+            lineItems: finalLineItems,
             pdfDocumentId: pdfDoc.id,
             pngDocumentId: pngDoc.id,
             reissueOfReceiptId
