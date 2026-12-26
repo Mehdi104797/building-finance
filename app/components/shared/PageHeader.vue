@@ -9,7 +9,7 @@ defineProps({
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h2 class="text-lg font-bold text-slate-900">{{ title }}</h2>
-      <p v-if="description" class="mt-0.5 text-xs text-slate-500">{{ description }}</p>
+      <p v-if="description" class="mt-0.5 text-xs text-slate-700">{{ description }}</p>
     </div>
     <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
       <slot name="actions" />

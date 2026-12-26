@@ -41,7 +41,7 @@ const kpiCards = computed(() => {
     <div v-else class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-lg font-bold text-slate-900">خلاصه وضعیت مالی</h2>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           دوره جاری: {{ summary?.currentPeriodTitle || '...' }} — تمام ارقام مستقیم از PostgreSQL محاسبه می‌شوند.
         </p>
       </div>
@@ -68,7 +68,7 @@ const kpiCards = computed(() => {
         class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
       >
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-500">{{ card.label }}</span>
+          <span class="text-xs font-medium text-slate-700">{{ card.label }}</span>
           <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-teal-700">
             <UIcon :name="card.icon" class="h-4.5 w-4.5" />
           </div>
@@ -96,7 +96,7 @@ const kpiCards = computed(() => {
         <div v-else class="overflow-x-auto">
           <table class="w-full text-right text-sm">
             <thead>
-              <tr class="border-b border-slate-200 text-xs text-slate-500">
+              <tr class="border-b border-slate-200 text-xs text-slate-700">
                 <th class="pb-2 font-medium">شماره</th>
                 <th class="pb-2 font-medium">شرح</th>
                 <th class="pb-2 font-medium">نوع</th>
@@ -107,10 +107,10 @@ const kpiCards = computed(() => {
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="tx in summary.recentTransactions" :key="tx.id" class="hover:bg-slate-50">
-                <td class="py-2.5 text-xs tabular-nums text-slate-500">{{ tx.transactionNumber }}</td>
+                <td class="py-2.5 text-xs tabular-nums text-slate-700">{{ tx.transactionNumber }}</td>
                 <td class="py-2.5 font-medium text-slate-800">{{ tx.title }}</td>
                 <td class="py-2.5 text-xs text-slate-600">{{ TRANSACTION_TYPE_LABELS[tx.type] || tx.type }}</td>
-                <td class="py-2.5 text-xs tabular-nums text-slate-500">{{ formatJalali(tx.occurredAt) }}</td>
+                <td class="py-2.5 text-xs tabular-nums text-slate-700">{{ formatJalali(tx.occurredAt) }}</td>
                 <td class="py-2.5">
                   <UBadge
                     size="xs"
@@ -146,13 +146,13 @@ const kpiCards = computed(() => {
 
         <div class="grid grid-cols-2 gap-3">
           <div class="rounded-2xl border border-slate-200 bg-white p-4">
-            <div class="text-xs text-slate-500">رسیدهای صادرشده</div>
+            <div class="text-xs text-slate-700">رسیدهای صادرشده</div>
             <div class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
               {{ summary.issuedReceiptsCount }}
             </div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-white p-4">
-            <div class="text-xs text-slate-500">هزینه‌های پرداخت‌نشده</div>
+            <div class="text-xs text-slate-700">هزینه‌های پرداخت‌نشده</div>
             <div class="mt-1 text-2xl font-bold tabular-nums text-amber-600">
               {{ summary.unpaidExpensesCount }}
             </div>
@@ -164,7 +164,7 @@ const kpiCards = computed(() => {
             <h3 class="text-sm font-bold text-slate-900">یادآورها و کارهای فوری</h3>
             <UButton to="/notes" size="xs" variant="link" color="primary">دفترچه مدیریت</UButton>
           </div>
-          <div v-if="pinnedNotes.length === 0" class="text-xs text-slate-400">
+          <div v-if="pinnedNotes.length === 0" class="text-xs text-slate-600">
             مورد فوری یا پین‌شده‌ای ثبت نشده است.
           </div>
           <div v-else class="space-y-2">

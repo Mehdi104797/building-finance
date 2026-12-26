@@ -157,7 +157,7 @@ async function confirmAndSave() {
         <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <UIcon name="i-lucide-file-spreadsheet" class="mx-auto h-10 w-10 text-teal-700" />
           <p class="mt-2 text-sm font-semibold text-slate-800">فایل گزارش واحدها (.xlsx) را انتخاب کنید</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-slate-700">
             ستون‌های پشتیبانی‌شده: عنوان، نام مالک، موبایل مالک، نام ساکن، موبایل ساکن، وضعیت واحد، بلوک، متراژ، تعداد افراد، تعداد پارکینگ
           </p>
           <input
@@ -170,7 +170,7 @@ async function confirmAndSave() {
             فایل انتخاب‌شده: {{ selectedFile.name }}
           </p>
         </div>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           ابتدا تمام واحدها، مالکان، ساکنان و هشدارها به صورت پیش‌نمایش نشان داده می‌شوند؛ فقط پس از تأیید شما در دیتابیس PostgreSQL ذخیره خواهند شد.
         </p>
       </div>
@@ -206,7 +206,7 @@ async function confirmAndSave() {
         <!-- کارت‌های خلاصه پیش‌نمایش -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل واحدها</div>
+            <div class="text-[11px] text-slate-700">کل واحدها</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.totalRows }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
@@ -214,15 +214,15 @@ async function confirmAndSave() {
             <div class="mt-1 text-lg font-bold tabular-nums text-teal-800">{{ preview.summary.newUnitsCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">تکراری در DB</div>
+            <div class="text-[11px] text-slate-700">تکراری در DB</div>
             <div class="mt-1 text-lg font-bold tabular-nums text-slate-600">{{ preview.summary.existingUnitsCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">واحد خالی</div>
+            <div class="text-[11px] text-slate-700">واحد خالی</div>
             <div class="mt-1 text-lg font-bold tabular-nums text-amber-600">{{ preview.summary.vacantCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">اشخاص یکتا</div>
+            <div class="text-[11px] text-slate-700">اشخاص یکتا</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.uniquePersonsCount }}</div>
           </div>
         </div>
@@ -291,13 +291,13 @@ async function confirmAndSave() {
                 </td>
                 <td class="px-2 py-2">
                   <div class="font-medium text-slate-800">{{ r.ownerName || '—' }}</div>
-                  <div class="tabular-nums text-[11px] text-slate-500">{{ r.ownerPhone || '—' }}</div>
+                  <div class="tabular-nums text-[11px] text-slate-700">{{ r.ownerPhone || '—' }}</div>
                 </td>
                 <td class="px-2 py-2">
                   <span v-if="r.samePersonOwnerAndResident" class="text-[11px] text-teal-700">همان‌شخص مالک</span>
                   <template v-else>
                     <div class="font-medium text-slate-800">{{ r.residentName || '—' }}</div>
-                    <div class="tabular-nums text-[11px] text-slate-500">{{ r.residentPhone || '—' }}</div>
+                    <div class="tabular-nums text-[11px] text-slate-700">{{ r.residentPhone || '—' }}</div>
                   </template>
                 </td>
                 <td class="px-2 py-2 tabular-nums text-slate-600">

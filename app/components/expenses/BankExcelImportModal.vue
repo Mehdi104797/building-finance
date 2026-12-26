@@ -167,7 +167,7 @@ async function confirmAndSave() {
         <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <UIcon name="i-lucide-wallet" class="mx-auto h-10 w-10 text-teal-700" />
           <p class="mt-2 text-sm font-semibold text-slate-800">فایل Excel صورت‌حساب بانکی (.xlsx) را انتخاب کنید</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-slate-700">
             فقط ردیف‌های با نوع «برداشت» استخراج می‌شوند (قبض برق، کارمزد همراه بانک، کارت به کارت و خرید اینترنتی به صورت خودکار تشخیص داده می‌شوند).
           </p>
           <input
@@ -180,7 +180,7 @@ async function confirmAndSave() {
             فایل انتخاب‌شده: {{ selectedFile.name }}
           </p>
         </div>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           برداشت‌هایی که قبلاً ثبت شده باشند در آپلودهای بعدی به صورت خودکار تشخیص داده شده و مخفی می‌شوند.
         </p>
       </div>
@@ -191,7 +191,7 @@ async function confirmAndSave() {
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل برداشت‌ها</div>
+            <div class="text-[11px] text-slate-700">کل برداشت‌ها</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.totalWithdrawals }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
@@ -199,12 +199,12 @@ async function confirmAndSave() {
             <div class="mt-1 text-lg font-bold tabular-nums text-teal-800">{{ preview.summary.newWithdrawalsCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">قبلاً ثبت‌شده (مخفی)</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-500">{{ preview.summary.alreadySavedCount }}</div>
+            <div class="text-[11px] text-slate-700">قبلاً ثبت‌شده (مخفی)</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-700">{{ preview.summary.alreadySavedCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">واریزهای نادیده‌گرفته‌شده</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-400">{{ preview.depositsSkipped }}</div>
+            <div class="text-[11px] text-slate-700">واریزهای نادیده‌گرفته‌شده</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-600">{{ preview.depositsSkipped }}</div>
           </div>
         </div>
 
@@ -253,17 +253,17 @@ async function confirmAndSave() {
                 <td class="px-2 py-2 whitespace-nowrap align-top">
                   <div class="font-bold text-rose-600"><SharedMoneyDisplay :value="r.amount" /></div>
                   <div class="font-mono text-[10px] text-slate-600" dir="ltr">{{ r.transactionTimeText }}</div>
-                  <div class="text-[10px] text-slate-400">ردیف {{ r.rowNumber }}</div>
+                  <div class="text-[10px] text-slate-600">ردیف {{ r.rowNumber }}</div>
                 </td>
                 <td class="px-2 py-2 align-top min-w-44">
                   <UBadge size="xs" color="neutral" variant="subtle">{{ r.transferKindLabel }}</UBadge>
                   <div v-if="r.destinationCard" class="mt-1 font-mono text-[10px] text-slate-700" dir="ltr">
                     مقصد: {{ formatCardNumber(r.destinationCard) }}
                   </div>
-                  <div v-if="r.trackingCode" class="font-mono text-[10px] text-slate-500" dir="ltr">
+                  <div v-if="r.trackingCode" class="font-mono text-[10px] text-slate-700" dir="ltr">
                     پیگیری: {{ r.trackingCode }}
                   </div>
-                  <div v-if="r.billId" class="font-mono text-[10px] text-slate-500" dir="ltr">
+                  <div v-if="r.billId" class="font-mono text-[10px] text-slate-700" dir="ltr">
                     قبض: {{ r.billId }}
                   </div>
                 </td>

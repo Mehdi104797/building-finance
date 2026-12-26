@@ -88,7 +88,7 @@ async function submitTransfer() {
         <div class="flex items-start justify-between">
           <div>
             <h3 class="font-bold text-slate-900">{{ acc.title }}</h3>
-            <p class="text-xs text-slate-500">{{ ACCOUNT_TYPE_LABELS[acc.type] }} {{ acc.bankName ? `- ${acc.bankName}` : '' }}</p>
+            <p class="text-xs text-slate-700">{{ ACCOUNT_TYPE_LABELS[acc.type] }} {{ acc.bankName ? `- ${acc.bankName}` : '' }}</p>
           </div>
           <UBadge size="xs" color="neutral" variant="subtle">{{ acc.type }}</UBadge>
         </div>

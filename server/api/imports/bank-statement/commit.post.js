@@ -23,7 +23,10 @@ const rowSchema = z.object({
   unitId: uuidSchema.nullable().optional(),
   partyType: z.enum(['OWNER', 'RESIDENT']).default('RESIDENT'),
   saveCardToUnit: z.boolean().default(false),
-  isMiscIncome: z.boolean().default(false)
+  isMiscIncome: z.boolean().default(false),
+  splitIncomeAmount: positiveRialSchema.nullable().optional(),
+  splitIncomeTitle: z.string().max(200).optional().default(''),
+  note: z.string().max(1000).optional().default('')
 })
 
 const commitSchema = z.object({

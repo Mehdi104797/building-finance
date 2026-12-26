@@ -36,31 +36,31 @@ const monthItems = PERSIAN_MONTHS.map((label, idx) => ({ label, value: idx + 1 }
 
     <div v-if="report" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">موجودی ابتدای ماه</div>
+        <div class="text-xs text-slate-700">موجودی ابتدای ماه</div>
         <div class="mt-2 text-lg font-bold"><SharedMoneyDisplay :value="report.openingBalance" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">واریزی واحدها</div>
+        <div class="text-xs text-slate-700">واریزی واحدها</div>
         <div class="mt-2 text-lg font-bold text-teal-700"><SharedMoneyDisplay :value="report.unitPaymentsTotal" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">سایر درآمدها</div>
+        <div class="text-xs text-slate-700">سایر درآمدها</div>
         <div class="mt-2 text-lg font-bold text-emerald-700"><SharedMoneyDisplay :value="report.miscIncomeTotal" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">مجموع هزینه‌ها</div>
+        <div class="text-xs text-slate-700">مجموع هزینه‌ها</div>
         <div class="mt-2 text-lg font-bold text-rose-600"><SharedMoneyDisplay :value="report.totalExpense" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">تراز خالص ماه</div>
+        <div class="text-xs text-slate-700">تراز خالص ماه</div>
         <div class="mt-2 text-lg font-bold"><SharedMoneyDisplay :value="report.netPeriodBalance" colorize /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">موجودی پایان ماه</div>
+        <div class="text-xs text-slate-700">موجودی پایان ماه</div>
         <div class="mt-2 text-lg font-bold text-slate-900"><SharedMoneyDisplay :value="report.closingBalance" /></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <div class="text-xs text-slate-500">هزینه‌های پرداخت‌نشده</div>
+        <div class="text-xs text-slate-700">هزینه‌های پرداخت‌نشده</div>
         <div class="mt-2 text-lg font-bold text-amber-600"><SharedMoneyDisplay :value="report.unpaidExpensesTotal" /></div>
       </div>
     </div>
@@ -94,7 +94,7 @@ const monthItems = PERSIAN_MONTHS.map((label, idx) => ({ label, value: idx + 1 }
       <SharedEmptyState v-if="!unitRows.length" title="واحدی ثبت نشده است" />
       <table v-else class="w-full text-right text-sm">
         <thead>
-          <tr class="border-b border-slate-200 text-xs text-slate-500">
+          <tr class="border-b border-slate-200 text-xs text-slate-700">
             <th class="pb-2">واحد</th>
             <th class="pb-2">شارژها</th>
             <th class="pb-2">واریزی‌ها</th>

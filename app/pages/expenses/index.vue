@@ -244,7 +244,7 @@ async function submitExternalReceipt() {
         </thead>
         <tbody class="divide-y divide-slate-100">
           <tr v-for="e in expenses" :key="e.id" class="hover:bg-slate-50">
-            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-500">{{ e.transactionNumber }}</td>
+            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-700">{{ e.transactionNumber }}</td>
             <td class="px-4 py-2.5 font-medium">{{ e.title }}</td>
             <td class="px-4 py-2.5 text-xs">{{ e.category?.name || '—' }}</td>
             <td class="px-4 py-2.5 text-xs">{{ e.counterpartyName || e.person?.fullName || '—' }}</td>

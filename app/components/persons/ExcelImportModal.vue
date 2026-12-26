@@ -119,7 +119,7 @@ async function confirmAndSave() {
         <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <UIcon name="i-lucide-users" class="mx-auto h-10 w-10 text-teal-700" />
           <p class="mt-2 text-sm font-semibold text-slate-800">فایل گزارش واحدها (.xlsx) را انتخاب کنید</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-slate-700">
             مالک‌ها و ساکن‌ها همراه شماره تماس و واحد مرتبط به صورت هوشمند استخراج و یکتاسازی می‌شوند.
           </p>
           <input
@@ -132,7 +132,7 @@ async function confirmAndSave() {
             فایل انتخاب‌شده: {{ selectedFile.name }}
           </p>
         </div>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           اگر مالک و ساکن یک واحد یک نفر باشند (مثل یک شماره موبایل و نام مشابه)، به عنوان یک شخص با هر دو نقش مالک و ساکن ادغام می‌شوند.
         </p>
       </div>
@@ -159,7 +159,7 @@ async function confirmAndSave() {
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">اشخاص یکتا</div>
+            <div class="text-[11px] text-slate-700">اشخاص یکتا</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.totalPersons }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
@@ -167,11 +167,11 @@ async function confirmAndSave() {
             <div class="mt-1 text-lg font-bold tabular-nums text-teal-800">{{ preview.summary.newPersonsCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">موجود در DB</div>
+            <div class="text-[11px] text-slate-700">موجود در DB</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.existingPersonsCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل ارتباط واحدها</div>
+            <div class="text-[11px] text-slate-700">کل ارتباط واحدها</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.totalLinks }}</div>
           </div>
           <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">

@@ -409,7 +409,7 @@ async function copyPhone(phone) {
 
             <p v-if="note.body" class="whitespace-pre-line text-xs leading-6 text-slate-600">{{ note.body }}</p>
 
-            <div v-if="note.dueDate || note.estimatedCost" class="flex flex-wrap gap-3 text-[11px] text-slate-500">
+            <div v-if="note.dueDate || note.estimatedCost" class="flex flex-wrap gap-3 text-[11px] text-slate-700">
               <span v-if="note.dueDate">موعد: {{ formatJalali(note.dueDate) }}</span>
               <span v-if="note.estimatedCost">برآورد هزینه: <SharedMoneyDisplay :value="note.estimatedCost" /></span>
             </div>
@@ -429,9 +429,9 @@ async function copyPhone(phone) {
                   <UIcon
                     :name="item.isDone ? 'i-lucide-check-square' : 'i-lucide-square'"
                     class="h-4 w-4 shrink-0"
-                    :class="item.isDone ? 'text-teal-600' : 'text-slate-400'"
+                    :class="item.isDone ? 'text-teal-600' : 'text-slate-600'"
                   />
-                  <span :class="item.isDone ? 'line-through text-slate-400' : 'text-slate-800'">{{ item.text }}</span>
+                  <span :class="item.isDone ? 'line-through text-slate-600' : 'text-slate-800'">{{ item.text }}</span>
                 </button>
                 <UButton size="xs" color="error" variant="ghost" icon="i-lucide-x" @click="deleteChecklistItem(item)" />
               </div>
@@ -481,7 +481,7 @@ async function copyPhone(phone) {
             <tr v-for="d in duties" :key="d.id" class="hover:bg-slate-50">
               <td class="px-4 py-3">
                 <div class="font-semibold text-slate-900" :class="d.status === 'DONE' ? 'line-through opacity-60' : ''">{{ d.title }}</div>
-                <div v-if="d.body" class="text-xs text-slate-500">{{ d.body }}</div>
+                <div v-if="d.body" class="text-xs text-slate-700">{{ d.body }}</div>
               </td>
               <td class="px-4 py-3 text-xs font-medium text-teal-800">{{ d.assigneeName || 'تعیین‌نشده' }}</td>
               <td class="px-4 py-3">
@@ -533,7 +533,7 @@ async function copyPhone(phone) {
             <div>
               <UBadge size="xs" color="neutral" variant="subtle">{{ CONTACT_GROUP_LABELS[c.roleGroup] }}</UBadge>
               <h3 class="mt-1.5 font-bold text-slate-900">{{ c.fullName }}</h3>
-              <p v-if="c.roleTitle" class="text-xs text-slate-500">{{ c.roleTitle }}</p>
+              <p v-if="c.roleTitle" class="text-xs text-slate-700">{{ c.roleTitle }}</p>
             </div>
             <div class="flex items-center gap-1">
               <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-pencil" @click="openEditContact(c)" />
@@ -551,7 +551,7 @@ async function copyPhone(phone) {
               <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-copy" @click="copyPhone(c.secondaryPhone)" />
             </div>
           </div>
-          <p v-if="c.description" class="mt-2 text-xs text-slate-500">{{ c.description }}</p>
+          <p v-if="c.description" class="mt-2 text-xs text-slate-700">{{ c.description }}</p>
         </div>
       </div>
     </div>

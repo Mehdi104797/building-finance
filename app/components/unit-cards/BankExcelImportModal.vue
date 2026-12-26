@@ -158,7 +158,7 @@ async function confirmAndSave() {
         <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <UIcon name="i-lucide-credit-card" class="mx-auto h-10 w-10 text-teal-700" />
           <p class="mt-2 text-sm font-semibold text-slate-800">فایل Excel صورت‌حساب بانکی (.xlsx) را انتخاب کنید</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-slate-700">
             شماره کارت‌های مبدأ (۱۶ رقمی)، شماره حساب‌های سپرده و شماره شباهای واریزکننده‌ها به صورت خودکار استخراج و یکتاسازی می‌شوند.
           </p>
           <input
@@ -171,7 +171,7 @@ async function confirmAndSave() {
             فایل انتخاب‌شده: {{ selectedFile.name }}
           </p>
         </div>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           کارت‌هایی که قبلاً در این بخش ذخیره شده باشند در آپلودهای بعدی به صورت خودکار تشخیص داده شده و مخفی می‌شوند.
         </p>
       </div>
@@ -182,7 +182,7 @@ async function confirmAndSave() {
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل شماره‌های یکتا</div>
+            <div class="text-[11px] text-slate-700">کل شماره‌های یکتا</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.uniqueIdentifiers }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
@@ -190,8 +190,8 @@ async function confirmAndSave() {
             <div class="mt-1 text-lg font-bold tabular-nums text-teal-800">{{ preview.summary.newIdentifiersCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">قبلاً ثبت‌شده (مخفی)</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-500">{{ preview.summary.alreadyRegisteredCount }}</div>
+            <div class="text-[11px] text-slate-700">قبلاً ثبت‌شده (مخفی)</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-700">{{ preview.summary.alreadyRegisteredCount }}</div>
           </div>
           <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
             <div class="text-[11px] text-amber-700">درگاه مشترک</div>
@@ -236,7 +236,7 @@ async function confirmAndSave() {
                   <div class="font-mono text-xs font-bold text-slate-900" dir="ltr">
                     {{ item.identifierType === 'CARD' ? formatCardNumber(item.cardNumber) : (item.cardNumber || item.iban) }}
                   </div>
-                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-700">
                     <UBadge size="xs" color="neutral" variant="subtle">
                       {{ item.identifierType === 'CARD' ? 'کارت' : (item.identifierType === 'ACCOUNT' ? 'حساب سپرده' : 'شبا') }}
                     </UBadge>
@@ -259,7 +259,7 @@ async function confirmAndSave() {
                       <span>•</span>
                       <SharedMoneyDisplay :value="dep.amount" />
                     </div>
-                    <div v-if="(item.deposits || []).length > 3" class="text-[10px] text-slate-400">
+                    <div v-if="(item.deposits || []).length > 3" class="text-[10px] text-slate-600">
                       + {{ item.deposits.length - 3 }} واریز دیگر
                     </div>
                   </div>

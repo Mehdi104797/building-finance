@@ -85,7 +85,7 @@ async function analyzeBankExcel() {
       api.post('/api/expenses/import/preview', fd2)
     ])
     bankPreview.value = depRes.data
-    bankRows.value = (depRes.data.rows || []).map((r) => ({ ...r, isMiscIncome: false }))
+    bankRows.value = (depRes.data.rows || []).map((r) => ({ ...r, isMiscIncome: false, isSplit: false, splitIncomeAmount: '', splitIncomeTitle: '', note: '' }))
     expPreview.value = expRes.data
     expRows.value = (expRes.data.rows || []).map((r) => ({ ...r }))
   } catch (err) {
@@ -203,6 +203,24 @@ function onUnitSelected(row, unitId) {
   if (cleanId) row.selected = true
 }
 
+function toggleBankSplit(row) {
+  row.isSplit = !row.isSplit
+  if (row.isSplit) {
+    row.isMiscIncome = false
+    row.selected = true
+  } else {
+    row.splitIncomeAmount = ''
+    row.splitIncomeTitle = ''
+  }
+}
+
+function bankRemainingUnitAmount(row) {
+  const total = BigInt(row.amount || 0)
+  const inc = row.splitIncomeAmount && /^\d+$/.test(String(row.splitIncomeAmount)) ? BigInt(row.splitIncomeAmount) : 0n
+  const rem = total - inc
+  return (rem > 0n ? rem : 0n).toString()
+}
+
 // وقتی کارتی برای یک واحد انتخاب شد، اگر همان شماره کارت در ردیف‌های دیگر هم هست پیشنهاد بده
 function applyCardUnitToMatchingRows(row) {
   if (!row.sourceCard || !row.unitId) return
@@ -257,7 +275,10 @@ async function commitBankRows() {
         unitId: r.unitId || null,
         partyType: r.partyType || 'RESIDENT',
         saveCardToUnit: Boolean(r.saveCardToUnit),
-        isMiscIncome: Boolean(r.isMiscIncome)
+        isMiscIncome: Boolean(r.isMiscIncome),
+        splitIncomeAmount: r.isSplit && r.splitIncomeAmount ? String(r.splitIncomeAmount) : null,
+        splitIncomeTitle: r.isSplit ? (r.splitIncomeTitle || '') : '',
+        note: r.note || ''
       }))
     })
     bankSuccess.value = `ذخیره انجام شد: ${res.data.savedCount} ردیف، ${res.data.cardsAdded} کارت جدید، ${res.data.paymentsCreated} واریزی واحد، ${res.data.incomesCreated || 0} درآمد.`
@@ -355,7 +376,7 @@ const kindItems = [
             استخراج واریزی‌ها و هزینه‌ها
           </UButton>
         </div>
-        <p class="mt-2 text-[11px] text-slate-500">
+        <p class="mt-2 text-[11px] text-slate-700">
           ردیف‌های «واریز» و «برداشت» هم‌زمان استخراج می‌شوند و در دو جدول جداگانه برای بررسی و تأیید نمایش داده می‌شوند.
         </p>
       </div>
@@ -387,12 +408,12 @@ const kindItems = [
         <!-- خلاصه آماری -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل واریزها</div>
+            <div class="text-[11px] text-slate-700">کل واریزها</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ bankPreview.summary.totalDeposits }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-            <div class="text-[11px] text-slate-500">ثبت‌شده قبلی (مخفی)</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-500">{{ bankPreview.summary.alreadySavedCount }}</div>
+            <div class="text-[11px] text-slate-700">ثبت‌شده قبلی (مخفی)</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-700">{{ bankPreview.summary.alreadySavedCount }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
             <div class="text-[11px] text-teal-700">شناسایی‌شده با کارت/سابقه</div>
@@ -403,8 +424,8 @@ const kindItems = [
             <div class="mt-1 text-lg font-bold tabular-nums text-amber-800">{{ bankPreview.summary.remainingCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-3 text-center">
-            <div class="text-[11px] text-slate-500">برداشت‌های نادیده‌گرفته‌شده</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-400">{{ bankPreview.withdrawalsSkipped }}</div>
+            <div class="text-[11px] text-slate-700">برداشت‌های نادیده‌گرفته‌شده</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-600">{{ bankPreview.withdrawalsSkipped }}</div>
           </div>
         </div>
 
@@ -440,7 +461,7 @@ const kindItems = [
           </div>
         </div>
 
-        <div v-if="bankPreview.statementAccount" class="text-xs text-slate-500">
+        <div v-if="bankPreview.statementAccount" class="text-xs text-slate-700">
           شماره حساب صورت‌حساب: <span class="font-mono font-semibold text-slate-800" dir="ltr">{{ bankPreview.statementAccount }}</span>
           <span v-if="bankPreview.dateRangeText"> • {{ bankPreview.dateRangeText }}</span>
         </div>
@@ -464,6 +485,8 @@ const kindItems = [
                 <th class="px-2 py-3">مقصد (کارت / حساب)</th>
                 <th class="px-2 py-3">کد رهگیری / واریز</th>
                 <th class="px-2 py-3">انتساب به واحد</th>
+                <th class="px-2 py-3">مالک / ساکن</th>
+                <th class="px-2 py-3">توضیحات</th>
                 <th class="px-2 py-3 text-center">درآمد؟</th>
                 <th class="px-2 py-3">ذخیره کارت</th>
               </tr>
@@ -480,7 +503,7 @@ const kindItems = [
                 <td class="px-2 py-2.5 tabular-nums font-semibold">{{ r.rowNumber }}</td>
                 <td class="px-2 py-2.5 whitespace-nowrap">
                   <div class="font-bold text-teal-800"><SharedMoneyDisplay :value="r.amount" /></div>
-                  <div class="tabular-nums text-[10px] text-slate-500" dir="ltr">{{ r.transactionTimeText }}</div>
+                  <div class="tabular-nums text-[10px] text-slate-700" dir="ltr">{{ r.transactionTimeText }}</div>
                 </td>
                 <td class="px-2 py-2.5">
                   <UBadge size="xs" :color="r.transferKind === 'CARD_TO_CARD' ? 'primary' : 'neutral'" variant="subtle">
@@ -493,18 +516,18 @@ const kindItems = [
                   <div v-if="r.sourceCard" class="font-semibold text-slate-900">{{ formatCardNumber(r.sourceCard) }}</div>
                   <div v-if="r.sourceAccount" class="text-slate-700">حساب: {{ r.sourceAccount }}</div>
                   <div v-if="r.sourceIban" class="text-slate-700">{{ r.sourceIban }}</div>
-                  <div v-if="r.senderName" class="mt-0.5 font-sans text-[10px] text-slate-500" dir="rtl">{{ r.senderName }}</div>
+                  <div v-if="r.senderName" class="mt-0.5 font-sans text-[10px] text-slate-700" dir="rtl">{{ r.senderName }}</div>
                 </td>
                 <td class="px-2 py-2.5 font-mono text-[11px]" dir="ltr">
                   <div v-if="r.destinationCard">{{ formatCardNumber(r.destinationCard) }}</div>
-                  <div v-if="r.destinationAccount" class="text-slate-500">حساب: {{ r.destinationAccount }}</div>
+                  <div v-if="r.destinationAccount" class="text-slate-700">حساب: {{ r.destinationAccount }}</div>
                 </td>
                 <td class="px-2 py-2.5 font-mono text-[11px]" dir="ltr">
                   <div v-if="r.trackingCode" class="font-semibold text-slate-800">{{ r.trackingCode }}</div>
-                  <div v-if="r.depositOrderNo" class="text-[10px] text-slate-500">واریز: {{ r.depositOrderNo }}</div>
+                  <div v-if="r.depositOrderNo" class="text-[10px] text-slate-700">واریز: {{ r.depositOrderNo }}</div>
                 </td>
                 <td class="px-2 py-2.5">
-                  <div class="flex flex-col gap-1 min-w-44">
+                  <div class="flex items-center gap-1 min-w-44">
                     <USelectMenu
                       :model-value="r.unitId || undefined"
                       :items="unitItems"
@@ -517,33 +540,62 @@ const kindItems = [
                       :disabled="r.status === 'ALREADY_SAVED'"
                       @update:model-value="(val) => onUnitSelected(r, val)"
                     />
-                    <div class="flex items-center gap-1">
-                      <USelect
-                        v-model="r.partyType"
-                        :items="roleItems"
-                        size="xs"
-                        :disabled="r.status === 'ALREADY_SAVED'"
-                        class="flex-1"
-                      />
-                      <UButton
-                        v-if="r.sourceCard && r.unitId && r.status !== 'ALREADY_SAVED'"
-                        size="xs"
-                        color="neutral"
-                        variant="ghost"
-                        title="اعمال همین واحد برای تمام ردیف‌های دارای این کارت"
-                        icon="i-lucide-copy-check"
-                        @click="applyCardUnitToMatchingRows(r)"
-                      />
-                    </div>
+                    <UButton
+                      v-if="r.sourceCard && r.unitId && r.status !== 'ALREADY_SAVED'"
+                      size="xs"
+                      color="neutral"
+                      variant="ghost"
+                      title="اعمال همین واحد برای تمام ردیف‌های دارای این کارت"
+                      icon="i-lucide-copy-check"
+                      @click="applyCardUnitToMatchingRows(r)"
+                    />
                   </div>
                 </td>
-                <td class="px-2 py-2.5 text-center">
-                  <UCheckbox
-                    v-if="r.status !== 'ALREADY_SAVED'"
-                    v-model="r.isMiscIncome"
-                    title="ثبت این واریزی در بخش درآمدهای ساختمان"
-                    @update:model-value="(val) => { if (val) r.selected = true }"
+                <td class="px-2 py-2.5 min-w-28">
+                  <USelect
+                    v-model="r.partyType"
+                    :items="roleItems"
+                    size="xs"
+                    :disabled="r.status === 'ALREADY_SAVED'"
+                    class="w-full"
                   />
+                </td>
+                <td class="px-2 py-2.5 min-w-40">
+                  <UInput
+                    v-model="r.note"
+                    size="xs"
+                    placeholder="توضیحات..."
+                    :disabled="r.status === 'ALREADY_SAVED'"
+                    class="w-full"
+                  />
+                </td>
+                <td class="px-2 py-2.5 text-center min-w-44">
+                  <div v-if="r.status !== 'ALREADY_SAVED'" class="flex flex-col items-center gap-1.5">
+                    <div class="flex items-center gap-2">
+                      <UCheckbox
+                        v-model="r.isMiscIncome"
+                        label="کل درآمد"
+                        title="ثبت کل مبلغ در بخش درآمدهای ساختمان"
+                        @update:model-value="(val) => { if (val) { r.isSplit = false; r.selected = true } }"
+                      />
+                      <UButton
+                        v-if="r.unitId"
+                        size="xs"
+                        :color="r.isSplit ? 'primary' : 'neutral'"
+                        :variant="r.isSplit ? 'soft' : 'outline'"
+                        @click="toggleBankSplit(r)"
+                      >
+                        تقسیم
+                      </UButton>
+                    </div>
+                    <div v-if="r.isSplit" class="w-full space-y-1 rounded-lg border border-teal-200 bg-teal-50/50 p-1.5 text-right">
+                      <SharedMoneyInput v-model="r.splitIncomeAmount" />
+                      <UInput v-model="r.splitIncomeTitle" size="xs" placeholder="عنوان سهم درآمد..." class="w-full" />
+                      <div class="text-[10px] text-teal-800">
+                        سهم واحد: <SharedMoneyDisplay :value="bankRemainingUnitAmount(r)" />
+                      </div>
+                    </div>
+                  </div>
                   <span v-else class="text-slate-300">—</span>
                 </td>
                 <td class="px-2 py-2.5 text-center">
@@ -619,7 +671,7 @@ const kindItems = [
                   <td class="px-2 py-2.5 tabular-nums font-semibold">{{ r.rowNumber }}</td>
                   <td class="px-2 py-2.5 whitespace-nowrap">
                     <div class="font-bold text-rose-700"><SharedMoneyDisplay :value="r.amount" /></div>
-                    <div class="tabular-nums text-[10px] text-slate-500" dir="ltr">{{ r.transactionTimeText }}</div>
+                    <div class="tabular-nums text-[10px] text-slate-700" dir="ltr">{{ r.transactionTimeText }}</div>
                   </td>
                   <td class="px-2 py-2.5 min-w-48">
                     <UInput v-model="r.title" size="xs" :disabled="r.alreadySaved" placeholder="عنوان هزینه..." />
@@ -627,7 +679,7 @@ const kindItems = [
                   <td class="px-2 py-2.5 min-w-40">
                     <USelect v-model="r.categoryId" :items="expCatItems" size="xs" :disabled="r.alreadySaved" class="w-full" />
                   </td>
-                  <td class="px-2 py-2.5 max-w-64 truncate text-[11px] text-slate-500" :title="r.rawDescription">
+                  <td class="px-2 py-2.5 max-w-64 truncate text-[11px] text-slate-700" :title="r.rawDescription">
                     {{ r.rawDescription }}
                   </td>
                 </tr>
@@ -676,7 +728,7 @@ const kindItems = [
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr v-for="r in preview.previewRows" :key="r.rowNumber">
-                <td class="px-3 py-1.5 tabular-nums text-slate-500">{{ r.rowNumber }}</td>
+                <td class="px-3 py-1.5 tabular-nums text-slate-700">{{ r.rowNumber }}</td>
                 <td v-for="h in preview.headers" :key="h" class="px-3 py-1.5">{{ r.data[h] ?? '' }}</td>
               </tr>
             </tbody>

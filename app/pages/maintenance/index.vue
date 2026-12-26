@@ -58,12 +58,12 @@ async function submitTask() {
         <div class="flex items-start justify-between">
           <div>
             <h3 class="font-bold text-slate-900">{{ t.title }}</h3>
-            <p class="mt-0.5 text-xs text-slate-500">تاریخ: {{ formatJalali(t.reportedAt) }} — مسئول: {{ t.assigneeName || '—' }}</p>
+            <p class="mt-0.5 text-xs text-slate-700">تاریخ: {{ formatJalali(t.reportedAt) }} — مسئول: {{ t.assigneeName || '—' }}</p>
           </div>
           <UBadge size="xs" variant="subtle">{{ MAINTENANCE_STATUS_LABELS[t.status] }}</UBadge>
         </div>
         <p v-if="t.description" class="mt-3 text-sm text-slate-600">{{ t.description }}</p>
-        <div class="mt-3 flex gap-4 text-xs text-slate-500">
+        <div class="mt-3 flex gap-4 text-xs text-slate-700">
           <span>برآورد: <SharedMoneyDisplay :value="t.estimatedCost" /></span>
           <span>هزینه نهایی: <SharedMoneyDisplay :value="t.finalCost" /></span>
         </div>

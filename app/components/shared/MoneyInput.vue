@@ -70,7 +70,7 @@ const wordsPreview = computed(() => {
         :ui="{ base: 'text-left tabular-nums pl-16' }"
         @update:model-value="onInput"
       />
-      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-slate-500">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-slate-700">
         {{ displayCurrency === 'TOMAN' ? 'تومان' : 'ریال' }}
       </span>
     </div>

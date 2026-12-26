@@ -88,7 +88,7 @@ async function analyzeFile() {
     fd.append('file', selectedFile.value)
     const res = await api.post('/api/imports/bank-statement/preview', fd)
     preview.value = res.data
-    rows.value = (res.data.rows || []).map((r) => ({ ...r }))
+    rows.value = (res.data.rows || []).map((r) => ({ ...r, note: '', isSplit: false, splitIncomeAmount: '', splitIncomeTitle: '' }))
     step.value = 'preview'
   } catch (err) {
     errorMsg.value = err.message
@@ -117,8 +117,30 @@ function onUnitSelect(row, unitId) {
 
 function onIncomeToggle(row, val) {
   row.isMiscIncome = Boolean(val)
-  if (row.isMiscIncome) row.selected = true
-  else if (!row.unitId) row.selected = false
+  if (row.isMiscIncome) {
+    row.isSplit = false
+    row.selected = true
+  } else if (!row.unitId) {
+    row.selected = false
+  }
+}
+
+function toggleSplit(row) {
+  row.isSplit = !row.isSplit
+  if (row.isSplit) {
+    row.isMiscIncome = false
+    row.selected = true
+  } else {
+    row.splitIncomeAmount = ''
+    row.splitIncomeTitle = ''
+  }
+}
+
+function remainingUnitAmount(row) {
+  const total = BigInt(row.amount || 0)
+  const inc = row.splitIncomeAmount && /^\d+$/.test(String(row.splitIncomeAmount)) ? BigInt(row.splitIncomeAmount) : 0n
+  const rem = total - inc
+  return (rem > 0n ? rem : 0n).toString()
 }
 
 function applyCardUnitToMatchingRows(row) {
@@ -180,7 +202,10 @@ async function confirmAndSave() {
         unitId: r.unitId,
         partyType: r.partyType || 'RESIDENT',
         saveCardToUnit: Boolean(r.saveCardToUnit),
-        isMiscIncome: Boolean(r.isMiscIncome)
+        isMiscIncome: Boolean(r.isMiscIncome),
+        splitIncomeAmount: r.isSplit && r.splitIncomeAmount ? String(r.splitIncomeAmount) : null,
+        splitIncomeTitle: r.isSplit ? (r.splitIncomeTitle || '') : '',
+        note: r.note || ''
       }))
     })
     commitResult.value = res.data
@@ -207,7 +232,7 @@ async function confirmAndSave() {
         <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <UIcon name="i-lucide-hand-coins" class="mx-auto h-10 w-10 text-teal-700" />
           <p class="mt-2 text-sm font-semibold text-slate-800">فایل Excel صورت‌حساب بانکی (.xlsx) را انتخاب کنید</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-slate-700">
             فقط ردیف‌های با نوع «واریز» استخراج می‌شوند. با تعیین واحد، هم <strong>واریزی در دفتر مالی (با تخصیص FIFO)</strong> و هم <strong>شماره کارت ۱۶ رقمی</strong> برای آن واحد ذخیره می‌شوند.
           </p>
           <input
@@ -220,7 +245,7 @@ async function confirmAndSave() {
             فایل انتخاب‌شده: {{ selectedFile.name }}
           </p>
         </div>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-slate-700">
           کارت‌هایی که قبلاً ثبت شده باشند به صورت خودکار تشخیص داده می‌شوند و واریزی‌های قبلاً ثبت‌شده در آپلودهای بعدی مخفی می‌گردند.
         </p>
       </div>
@@ -232,7 +257,7 @@ async function confirmAndSave() {
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">کل واریزها</div>
+            <div class="text-[11px] text-slate-700">کل واریزها</div>
             <div class="mt-1 text-lg font-bold tabular-nums">{{ preview.summary.totalDeposits }}</div>
           </div>
           <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-center">
@@ -244,8 +269,8 @@ async function confirmAndSave() {
             <div class="mt-1 text-lg font-bold tabular-nums text-amber-800">{{ preview.summary.remainingCount }}</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div class="text-[11px] text-slate-500">ثبت‌شده قبلی (مخفی)</div>
-            <div class="mt-1 text-lg font-bold tabular-nums text-slate-500">{{ preview.summary.alreadySavedCount }}</div>
+            <div class="text-[11px] text-slate-700">ثبت‌شده قبلی (مخفی)</div>
+            <div class="mt-1 text-lg font-bold tabular-nums text-slate-700">{{ preview.summary.alreadySavedCount }}</div>
           </div>
         </div>
 
@@ -276,6 +301,8 @@ async function confirmAndSave() {
                 <th class="px-2 py-2.5">کارت / شبا مبدأ</th>
                 <th class="px-2 py-2.5">کد رهگیری</th>
                 <th class="px-2 py-2.5">انتساب به واحد (قابل جست‌وجو)</th>
+                <th class="px-2 py-2.5">مالک / ساکن</th>
+                <th class="px-2 py-2.5">توضیحات</th>
                 <th class="px-2 py-2.5 text-center">درآمد؟</th>
                 <th class="px-2 py-2.5 text-center">ثبت کارت</th>
               </tr>
@@ -292,7 +319,7 @@ async function confirmAndSave() {
                 <td class="px-2 py-2 whitespace-nowrap align-top">
                   <div class="font-bold text-teal-800"><SharedMoneyDisplay :value="r.amount" /></div>
                   <div class="font-mono text-[10px] text-slate-600" dir="ltr">{{ r.transactionTimeText }}</div>
-                  <div class="text-[10px] text-slate-400">ردیف {{ r.rowNumber }}</div>
+                  <div class="text-[10px] text-slate-600">ردیف {{ r.rowNumber }}</div>
                 </td>
                 <td class="px-2 py-2 align-top min-w-44">
                   <UBadge size="xs" :color="r.transferKind === 'CARD_TO_CARD' ? 'primary' : 'neutral'" variant="subtle">
@@ -312,10 +339,10 @@ async function confirmAndSave() {
                 </td>
                 <td class="px-2 py-2 font-mono text-[11px] align-top" dir="ltr">
                   <div v-if="r.trackingCode" class="font-semibold text-slate-800">{{ r.trackingCode }}</div>
-                  <div v-if="r.depositOrderNo" class="text-[10px] text-slate-500">واریز: {{ r.depositOrderNo }}</div>
+                  <div v-if="r.depositOrderNo" class="text-[10px] text-slate-700">واریز: {{ r.depositOrderNo }}</div>
                 </td>
-                <td class="px-2 py-2 align-top min-w-52">
-                  <div class="flex flex-col gap-1">
+                <td class="px-2 py-2 align-top min-w-44">
+                  <div class="flex items-center gap-1">
                     <USelectMenu
                       :model-value="r.unitId || undefined"
                       :items="unitItems"
@@ -328,33 +355,62 @@ async function confirmAndSave() {
                       :disabled="r.status === 'ALREADY_SAVED'"
                       @update:model-value="(val) => onUnitSelect(r, val)"
                     />
-                    <div class="flex items-center gap-1">
-                      <USelect
-                        v-model="r.partyType"
-                        :items="roleItems"
-                        size="xs"
-                        :disabled="r.status === 'ALREADY_SAVED'"
-                        class="flex-1"
-                      />
-                      <UButton
-                        v-if="r.sourceCard && r.unitId && r.status !== 'ALREADY_SAVED'"
-                        size="xs"
-                        color="neutral"
-                        variant="ghost"
-                        title="اعمال همین واحد برای تمام ردیف‌های دارای این کارت"
-                        icon="i-lucide-copy-check"
-                        @click="applyCardUnitToMatchingRows(r)"
-                      />
-                    </div>
+                    <UButton
+                      v-if="r.sourceCard && r.unitId && r.status !== 'ALREADY_SAVED'"
+                      size="xs"
+                      color="neutral"
+                      variant="ghost"
+                      title="اعمال همین واحد برای تمام ردیف‌های دارای این کارت"
+                      icon="i-lucide-copy-check"
+                      @click="applyCardUnitToMatchingRows(r)"
+                    />
                   </div>
                 </td>
-                <td class="px-2 py-2 text-center align-top">
-                  <UCheckbox
-                    v-if="r.status !== 'ALREADY_SAVED'"
-                    :model-value="Boolean(r.isMiscIncome)"
-                    title="ثبت این واریزی در بخش درآمدهای ساختمان"
-                    @update:model-value="(val) => onIncomeToggle(r, val)"
+                <td class="px-2 py-2 align-top min-w-28">
+                  <USelect
+                    v-model="r.partyType"
+                    :items="roleItems"
+                    size="xs"
+                    :disabled="r.status === 'ALREADY_SAVED'"
+                    class="w-full"
                   />
+                </td>
+                <td class="px-2 py-2 align-top min-w-40">
+                  <UInput
+                    v-model="r.note"
+                    size="xs"
+                    placeholder="توضیحات..."
+                    :disabled="r.status === 'ALREADY_SAVED'"
+                    class="w-full"
+                  />
+                </td>
+                <td class="px-2 py-2 text-center align-top min-w-44">
+                  <div v-if="r.status !== 'ALREADY_SAVED'" class="flex flex-col items-center gap-1.5">
+                    <div class="flex items-center gap-2">
+                      <UCheckbox
+                        :model-value="Boolean(r.isMiscIncome)"
+                        label="کل درآمد"
+                        title="ثبت کل مبلغ در بخش درآمدها"
+                        @update:model-value="(val) => onIncomeToggle(r, val)"
+                      />
+                      <UButton
+                        v-if="r.unitId"
+                        size="xs"
+                        :color="r.isSplit ? 'primary' : 'neutral'"
+                        :variant="r.isSplit ? 'soft' : 'outline'"
+                        @click="toggleSplit(r)"
+                      >
+                        تقسیم
+                      </UButton>
+                    </div>
+                    <div v-if="r.isSplit" class="w-full space-y-1 rounded-lg border border-teal-200 bg-teal-50/50 p-1.5 text-right">
+                      <SharedMoneyInput v-model="r.splitIncomeAmount" />
+                      <UInput v-model="r.splitIncomeTitle" size="xs" placeholder="عنوان سهم درآمد..." class="w-full" />
+                      <div class="text-[10px] text-teal-800">
+                        سهم واحد: <SharedMoneyDisplay :value="remainingUnitAmount(r)" />
+                      </div>
+                    </div>
+                  </div>
                   <span v-else class="text-slate-300">—</span>
                 </td>
                 <td class="px-2 py-2 text-center align-top">

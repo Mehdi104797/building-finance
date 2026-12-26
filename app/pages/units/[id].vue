@@ -152,13 +152,13 @@ async function deleteCard(cardId) {
         </div>
         <div class="mt-3 text-sm">
           <div class="font-semibold text-slate-900">{{ detail.unit.ownerName || 'ثبت‌نشده' }}</div>
-          <div class="mt-0.5 tabular-nums text-xs text-slate-500" dir="ltr">{{ detail.unit.ownerPhone || '—' }}</div>
+          <div class="mt-0.5 tabular-nums text-xs text-slate-700" dir="ltr">{{ detail.unit.ownerPhone || '—' }}</div>
         </div>
         <div class="mt-4 space-y-2">
-          <div v-if="ownerCards.length === 0" class="text-xs text-slate-400">کارتی برای مالک ثبت نشده است.</div>
+          <div v-if="ownerCards.length === 0" class="text-xs text-slate-600">کارتی برای مالک ثبت نشده است.</div>
           <div v-for="c in ownerCards" :key="c.id" class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
             <div>
-              <div class="font-semibold text-slate-800">{{ c.holderName }} <span v-if="c.bankName" class="text-slate-500">({{ c.bankName }})</span></div>
+              <div class="font-semibold text-slate-800">{{ c.holderName }} <span v-if="c.bankName" class="text-slate-700">({{ c.bankName }})</span></div>
               <div class="tabular-nums text-teal-800" dir="ltr">{{ formatCardNumber(c.cardNumber) }}</div>
             </div>
             <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" @click="deleteCard(c.id)" />
@@ -175,13 +175,13 @@ async function deleteCard(cardId) {
         </div>
         <div class="mt-3 text-sm">
           <div class="font-semibold text-slate-900">{{ detail.unit.residentName || 'ثبت‌نشده' }}</div>
-          <div class="mt-0.5 tabular-nums text-xs text-slate-500" dir="ltr">{{ detail.unit.residentPhone || '—' }}</div>
+          <div class="mt-0.5 tabular-nums text-xs text-slate-700" dir="ltr">{{ detail.unit.residentPhone || '—' }}</div>
         </div>
         <div class="mt-4 space-y-2">
-          <div v-if="residentCards.length === 0" class="text-xs text-slate-400">کارتی برای ساکن ثبت نشده است.</div>
+          <div v-if="residentCards.length === 0" class="text-xs text-slate-600">کارتی برای ساکن ثبت نشده است.</div>
           <div v-for="c in residentCards" :key="c.id" class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
             <div>
-              <div class="font-semibold text-slate-800">{{ c.holderName }} <span v-if="c.bankName" class="text-slate-500">({{ c.bankName }})</span></div>
+              <div class="font-semibold text-slate-800">{{ c.holderName }} <span v-if="c.bankName" class="text-slate-700">({{ c.bankName }})</span></div>
               <div class="tabular-nums text-teal-800" dir="ltr">{{ formatCardNumber(c.cardNumber) }}</div>
             </div>
             <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" @click="deleteCard(c.id)" />
@@ -196,7 +196,7 @@ async function deleteCard(cardId) {
       <SharedEmptyState v-if="!detail.transactions?.length" title="تراکنشی ثبت نشده است" />
       <table v-else class="w-full text-right text-sm">
         <thead>
-          <tr class="border-b border-slate-200 text-xs text-slate-500">
+          <tr class="border-b border-slate-200 text-xs text-slate-700">
             <th class="pb-2">شماره</th>
             <th class="pb-2">عنوان</th>
             <th class="pb-2">تاریخ</th>

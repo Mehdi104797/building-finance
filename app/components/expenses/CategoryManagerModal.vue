@@ -96,7 +96,7 @@ async function removeCategory(cat) {
             />
           </div>
         </div>
-        <p class="text-[11px] text-slate-500">
+        <p class="text-[11px] text-slate-700">
           دسته‌بندی‌هایی که قبلاً در تراکنش‌ها استفاده شده‌اند برای حفظ صحت گزارش‌ها قابل حذف نیستند.
         </p>
       </div>

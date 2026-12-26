@@ -118,7 +118,7 @@ async function submitIncome() {
         </thead>
         <tbody class="divide-y divide-slate-100">
           <tr v-for="i in incomes" :key="i.id" class="hover:bg-slate-50">
-            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-500">{{ i.transactionNumber }}</td>
+            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-700">{{ i.transactionNumber }}</td>
             <td class="px-4 py-2.5 font-medium">{{ i.title }}</td>
             <td class="px-4 py-2.5">
               <UBadge size="xs" :color="i.sourceType === 'UNIT_PAYMENT' ? 'primary' : 'neutral'" variant="subtle">

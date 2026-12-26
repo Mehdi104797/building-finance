@@ -13,9 +13,14 @@ export default defineNuxtConfig({
     '~/assets/css/main.css'
   ],
 
-  // کاملاً آفلاین: غیرفعال‌سازی دریافت فونت از CDNهای خارجی
+  // کاملاً آفلاین: غیرفعال‌سازی دریافت فونت از CDNهای خارجی و قفل کردن تم روشن
   ui: {
     fonts: false
+  },
+
+  colorMode: {
+    preference: 'light',
+    fallback: 'light'
   },
 
   // آیکون‌های Lucide فقط از پکیج محلی @iconify-json/lucide خوانده می‌شوند
@@ -30,7 +35,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: {
         lang: 'fa',
-        dir: 'rtl'
+        dir: 'rtl',
+        class: 'light'
       },
       title: 'سامانه مدیریت مالی ساختمان',
       meta: [

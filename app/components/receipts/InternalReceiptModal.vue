@@ -261,7 +261,7 @@ async function submit() {
           <div class="flex items-center justify-between">
             <div>
               <div class="text-xs font-bold text-slate-700">امضاکنندگان سند ({{ signatories.length }} نفر)</div>
-              <div class="text-[11px] text-slate-500">اگر نام را خالی بگذارید، جای خط‌چین برای نوشتن با خودکار چاپ می‌شود.</div>
+              <div class="text-[11px] text-slate-700">اگر نام را خالی بگذارید، جای خط‌چین برای نوشتن با خودکار چاپ می‌شود.</div>
             </div>
             <UButton
               size="xs"

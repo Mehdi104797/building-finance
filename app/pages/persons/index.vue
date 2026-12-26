@@ -199,7 +199,7 @@ async function deleteCard(card) {
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h3 class="text-base font-bold text-slate-900">واحد {{ group.unit.unitNumber }}</h3>
-            <p class="text-xs text-slate-500">
+            <p class="text-xs text-slate-700">
               مالک: {{ group.unit.ownerName || '—' }} {{ group.unit.ownerPhone ? `(${group.unit.ownerPhone})` : '' }}
               •
               ساکن: {{ group.unit.residentName || '—' }} {{ group.unit.residentPhone ? `(${group.unit.residentPhone})` : '' }}
@@ -222,7 +222,7 @@ async function deleteCard(card) {
               <UIcon name="i-lucide-key-round" class="h-3.5 w-3.5" />
               <span>کارت‌های مالک ({{ group.ownerCards.length }})</span>
             </div>
-            <div v-if="group.ownerCards.length === 0" class="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-400">
+            <div v-if="group.ownerCards.length === 0" class="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-600">
               کارتی برای مالک ثبت نشده است
             </div>
             <div
@@ -238,7 +238,7 @@ async function deleteCard(card) {
                 <div class="font-mono text-sm font-bold tracking-wider text-teal-800" dir="ltr">
                   {{ formatCardNumber(card.cardNumber) }}
                 </div>
-                <div class="text-[11px] text-slate-500">
+                <div class="text-[11px] text-slate-700">
                   {{ card.bankName || 'نام بانک نامشخص' }}
                   <span v-if="card.iban" dir="ltr"> • {{ card.iban }}</span>
                 </div>
@@ -256,7 +256,7 @@ async function deleteCard(card) {
               <UIcon name="i-lucide-home" class="h-3.5 w-3.5" />
               <span>کارت‌های ساکن ({{ group.residentCards.length }})</span>
             </div>
-            <div v-if="group.residentCards.length === 0" class="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-400">
+            <div v-if="group.residentCards.length === 0" class="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-600">
               کارتی برای ساکن ثبت نشده است
             </div>
             <div
@@ -272,7 +272,7 @@ async function deleteCard(card) {
                 <div class="font-mono text-sm font-bold tracking-wider text-slate-800" dir="ltr">
                   {{ formatCardNumber(card.cardNumber) }}
                 </div>
-                <div class="text-[11px] text-slate-500">
+                <div class="text-[11px] text-slate-700">
                   {{ card.bankName || 'نام بانک نامشخص' }}
                   <span v-if="card.iban" dir="ltr"> • {{ card.iban }}</span>
                 </div>

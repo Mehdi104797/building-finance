@@ -139,7 +139,7 @@ function getResidentDisplay(unit) {
           <tr v-for="unit in units" :key="unit.id" class="hover:bg-slate-50">
             <td class="px-4 py-3 font-bold text-slate-900">
               <div>واحد {{ unit.unitNumber }}</div>
-              <div class="text-[11px] font-normal text-slate-500">
+              <div class="text-[11px] font-normal text-slate-700">
                 {{ unit.parkingCount }} پارکینگ
                 <span v-if="unit.areaSqm"> • {{ unit.areaSqm }} م²</span>
               </div>
@@ -148,16 +148,16 @@ function getResidentDisplay(unit) {
             <td class="px-3 py-3 text-xs">
               <template v-if="getOwnerDisplay(unit).name || getOwnerDisplay(unit).phone">
                 <div class="font-medium text-slate-900">{{ getOwnerDisplay(unit).name || '—' }}</div>
-                <div class="tabular-nums text-[11px] text-slate-500" dir="ltr">{{ getOwnerDisplay(unit).phone || '—' }}</div>
+                <div class="tabular-nums text-[11px] text-slate-700" dir="ltr">{{ getOwnerDisplay(unit).phone || '—' }}</div>
               </template>
-              <span v-else class="text-slate-400">—</span>
+              <span v-else class="text-slate-600">—</span>
             </td>
             <td class="px-3 py-3 text-xs">
               <template v-if="getResidentDisplay(unit).name || getResidentDisplay(unit).phone">
                 <div class="font-medium text-slate-900">{{ getResidentDisplay(unit).name || '—' }}</div>
-                <div class="tabular-nums text-[11px] text-slate-500" dir="ltr">{{ getResidentDisplay(unit).phone || '—' }}</div>
+                <div class="tabular-nums text-[11px] text-slate-700" dir="ltr">{{ getResidentDisplay(unit).phone || '—' }}</div>
               </template>
-              <span v-else class="text-slate-400">—</span>
+              <span v-else class="text-slate-600">—</span>
             </td>
             <td class="px-3 py-3">
               <UBadge size="xs" :color="unit.status === 'ACTIVE' ? 'success' : (unit.status === 'VACANT' ? 'warning' : 'neutral')" variant="subtle">

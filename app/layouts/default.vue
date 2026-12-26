@@ -39,7 +39,7 @@ watch(() => route.path, () => {
           <div class="truncate text-sm font-bold text-slate-900">
             {{ health?.data?.buildingName || 'مدیریت مالی ساختمان' }}
           </div>
-          <div class="text-[11px] text-slate-500">سامانه محلی و آفلاین</div>
+          <div class="text-[11px] text-slate-700">سامانه محلی و آفلاین</div>
         </div>
       </div>
 

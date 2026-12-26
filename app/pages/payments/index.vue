@@ -158,7 +158,7 @@ async function issueReceiptFor(payment) {
         </thead>
         <tbody class="divide-y divide-slate-100">
           <tr v-for="p in payments" :key="p.id" class="hover:bg-slate-50">
-            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-500">{{ p.transactionNumber }}</td>
+            <td class="px-4 py-2.5 text-xs tabular-nums text-slate-700">{{ p.transactionNumber }}</td>
             <td class="px-4 py-2.5 font-semibold">{{ p.unit ? `واحد ${p.unit.unitNumber}` : '—' }}</td>
             <td class="px-4 py-2.5 text-xs">{{ p.person?.fullName || '—' }} ({{ RESPONSIBLE_PARTY_LABELS[p.payerRole] || '—' }})</td>
             <td class="px-4 py-2.5 text-xs tabular-nums">{{ formatJalali(p.paidAt || p.occurredAt) }}</td>

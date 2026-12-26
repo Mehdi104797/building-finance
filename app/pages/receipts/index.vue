@@ -113,7 +113,7 @@ async function submitExternal() {
             </td>
             <td class="px-4 py-2.5 text-xs">
               <div class="font-medium text-slate-900">{{ r.payerName }}</div>
-              <div class="text-slate-500">{{ r.subject }}</div>
+              <div class="text-slate-700">{{ r.subject }}</div>
             </td>
             <td class="px-4 py-2.5 text-xs">{{ r.unit ? `واحد ${r.unit.unitNumber}` : '—' }}</td>
             <td class="px-4 py-2.5 text-xs tabular-nums">{{ formatJalali(r.issuedAt) }}</td>

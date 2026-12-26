@@ -548,44 +548,83 @@ export const bankStatementService = {
           }
         }
 
-        // ثبت پرداخت واقعی یا درآمد متفرقه در دفتر کل مرکزی
+        // ثبت پرداخت واقعی یا درآمد متفرقه (یا هر دو در حالت تقسیم) در دفتر کل مرکزی
         let transactionId = null
         if (createPayments && accountId && (unit || row.isMiscIncome)) {
           const period = await resolveOpenPeriodForDate(building.id, occurredAt, null, tx)
           const j = toJalaliParts(occurredAt)
           const method = row.transferKind === 'CARD_TO_CARD' ? 'CARD_TO_CARD' : 'BANK_TRANSFER'
-          const isMisc = Boolean(row.isMiscIncome)
-          const txNumber = await nextDocumentNumber(tx, isMisc ? 'INC' : 'PAY', j.jy)
+          const userNoteSuffix = row.note && row.note.trim()
+            ? `${row.note.trim()}${row.rawDescription ? `\n(${row.rawDescription})` : ''}`
+            : row.rawDescription
 
-          const paymentTx = await tx.transaction.create({
-            data: {
-              buildingId: building.id,
-              transactionNumber: txNumber,
-              type: 'INCOME',
-              sourceType: isMisc ? 'MISC_INCOME' : 'UNIT_PAYMENT',
-              direction: 'IN',
-              status: 'POSTED',
-              amount: amountBig,
-              affectsAccountBalance: true,
-              occurredAt,
-              paidAt: occurredAt,
-              postedAt: new Date(),
-              fiscalPeriodId: period.id,
-              accountId,
-              categoryId: isMisc ? miscIncomeCategory.id : chargeCategory.id,
-              unitId: unit?.id || null,
-              payerRole: unit ? partyType : null,
-              paymentMethod: method,
-              trackingNumber: row.trackingCode || row.depositOrderNo || null,
-              title: isMisc
-                ? (row.senderName ? `درآمد واریزی بانکی - ${row.senderName}` : (unit ? `درآمد واریزی واحد ${unit.unitNumber}` : `درآمد واریزی بانکی (${period.title})`))
-                : `واریز بانکی واحد ${unit.unitNumber} (${period.title})`,
-              description: row.rawDescription
-            }
-          })
+          const splitIncomeBig = row.splitIncomeAmount ? parseBigIntRial(row.splitIncomeAmount) : 0n
+          if (splitIncomeBig > amountBig) {
+            throw new AppError('INVALID_SPLIT_AMOUNT', `مبلغ سهم درآمد در ردیف ${row.rowNumber || ''} نمی‌تواند بیشتر از کل واریزی باشد.`, 400)
+          }
 
-          if (!isMisc && unit) {
-            const fifo = await computeFifoAllocations(unit.id, amountBig, partyType, tx)
+          const isPureMisc = Boolean(row.isMiscIncome) || (splitIncomeBig > 0n && splitIncomeBig === amountBig)
+          const isSplit = !isPureMisc && splitIncomeBig > 0n && Boolean(unit)
+
+          if (isPureMisc) {
+            const txNumber = await nextDocumentNumber(tx, 'INC', j.jy)
+            const incTx = await tx.transaction.create({
+              data: {
+                buildingId: building.id,
+                transactionNumber: txNumber,
+                type: 'INCOME',
+                sourceType: 'MISC_INCOME',
+                direction: 'IN',
+                status: 'POSTED',
+                amount: amountBig,
+                affectsAccountBalance: true,
+                occurredAt,
+                paidAt: occurredAt,
+                postedAt: new Date(),
+                fiscalPeriodId: period.id,
+                accountId,
+                categoryId: miscIncomeCategory.id,
+                unitId: unit?.id || null,
+                payerRole: unit ? partyType : null,
+                paymentMethod: method,
+                trackingNumber: row.trackingCode || row.depositOrderNo || null,
+                title: row.splitIncomeTitle?.trim()
+                  || (row.senderName ? `درآمد واریزی بانکی - ${row.senderName}` : (unit ? `درآمد واریزی واحد ${unit.unitNumber}` : `درآمد واریزی بانکی (${period.title})`)),
+                description: userNoteSuffix
+              }
+            })
+            transactionId = incTx.id
+            incomesCreated += 1
+          } else if (unit) {
+            const unitAmountBig = isSplit ? (amountBig - splitIncomeBig) : amountBig
+            const payTxNumber = await nextDocumentNumber(tx, 'PAY', j.jy)
+
+            const paymentTx = await tx.transaction.create({
+              data: {
+                buildingId: building.id,
+                transactionNumber: payTxNumber,
+                type: 'INCOME',
+                sourceType: 'UNIT_PAYMENT',
+                direction: 'IN',
+                status: 'POSTED',
+                amount: unitAmountBig,
+                affectsAccountBalance: true,
+                occurredAt,
+                paidAt: occurredAt,
+                postedAt: new Date(),
+                fiscalPeriodId: period.id,
+                accountId,
+                categoryId: chargeCategory.id,
+                unitId: unit.id,
+                payerRole: partyType,
+                paymentMethod: method,
+                trackingNumber: row.trackingCode || row.depositOrderNo || null,
+                title: `واریز بانکی واحد ${unit.unitNumber} (${period.title})`,
+                description: userNoteSuffix
+              }
+            })
+
+            const fifo = await computeFifoAllocations(unit.id, unitAmountBig, partyType, tx)
             if (fifo.allocations.length > 0) {
               await paymentService._applyAllocationsInTx(
                 tx,
@@ -596,11 +635,39 @@ export const bankStatementService = {
                 }))
               )
             }
-          }
 
-          transactionId = paymentTx.id
-          if (isMisc) incomesCreated += 1
-          else paymentsCreated += 1
+            transactionId = paymentTx.id
+            paymentsCreated += 1
+
+            if (isSplit) {
+              const incTxNumber = await nextDocumentNumber(tx, 'INC', j.jy)
+              await tx.transaction.create({
+                data: {
+                  buildingId: building.id,
+                  transactionNumber: incTxNumber,
+                  type: 'INCOME',
+                  sourceType: 'MISC_INCOME',
+                  direction: 'IN',
+                  status: 'POSTED',
+                  amount: splitIncomeBig,
+                  affectsAccountBalance: true,
+                  occurredAt,
+                  paidAt: occurredAt,
+                  postedAt: new Date(),
+                  fiscalPeriodId: period.id,
+                  accountId,
+                  categoryId: miscIncomeCategory.id,
+                  unitId: unit.id,
+                  payerRole: partyType,
+                  paymentMethod: method,
+                  trackingNumber: row.trackingCode || row.depositOrderNo || null,
+                  title: row.splitIncomeTitle?.trim() || `سهم درآمد واریزی واحد ${unit.unitNumber} (${period.title})`,
+                  description: userNoteSuffix
+                }
+              })
+              incomesCreated += 1
+            }
+          }
         }
 
         await tx.bankStatementEntry.create({
