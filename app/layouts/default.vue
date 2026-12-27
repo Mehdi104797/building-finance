@@ -4,6 +4,11 @@ import { NAV_ITEMS } from '../../shared/constants/index.js'
 const route = useRoute()
 const mobileMenuOpen = ref(false)
 const { displayCurrency, toggleCurrency } = useMoneyFormat()
+const colorMode = useColorMode()
+
+function toggleColorMode() {
+  colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
+}
 
 const { data: health } = await useFetch('/api/health', {
   key: 'layout-health',
@@ -126,6 +131,17 @@ watch(() => route.path, () => {
             <UIcon name="i-lucide-calendar" class="h-3.5 w-3.5" />
             <span class="tabular-nums">{{ health?.data?.todayJalali || '...' }}</span>
           </div>
+
+          <ClientOnly>
+            <UButton
+              :icon="colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon'"
+              color="neutral"
+              variant="outline"
+              size="xs"
+              :title="colorMode.value === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'"
+              @click="toggleColorMode"
+            />
+          </ClientOnly>
 
           <div
             class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"

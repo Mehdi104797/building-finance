@@ -20,7 +20,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     preference: 'light',
-    fallback: 'light'
+    fallback: 'light',
+    classSuffix: ''
   },
 
   // آیکون‌های Lucide فقط از پکیج محلی @iconify-json/lucide خوانده می‌شوند
@@ -35,8 +36,7 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: {
         lang: 'fa',
-        dir: 'rtl',
-        class: 'light'
+        dir: 'rtl'
       },
       title: 'سامانه مدیریت مالی ساختمان',
       meta: [

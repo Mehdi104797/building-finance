@@ -178,6 +178,7 @@ model Building {
   settings          AppSetting[]
   managementNotes   ManagementNote[]
   importantContacts ImportantContact[]
+  debtSnapshots     DebtSnapshot[]
 
   @@map("buildings")
 }
@@ -213,6 +214,7 @@ model Unit {
   transactions     Transaction[]
   receipts         Receipt[]
   maintenanceTasks MaintenanceTask[]
+  debtRecords      UnitDebtRecord[]
 
   @@index([buildingId, floor])
   @@index([buildingId, status])
@@ -899,4 +901,70 @@ model ImportantContact {
 
   @@index([buildingId, roleGroup, isPinned])
   @@map("important_contacts")
+}
+
+// ==========================================
+// پرونده بدهی واحدها (ورود فقط از اکسل آپارتمانا)
+// ==========================================
+
+model DebtSnapshot {
+  id                String           @id @default(uuid()) @db.Uuid
+  buildingId        String           @map("building_id") @db.Uuid
+  fileName          String           @map("file_name")
+  fileSha256        String           @map("file_sha256")
+  unitCount         Int              @default(0) @map("unit_count")
+  itemCount         Int              @default(0) @map("item_count")
+  mismatchCount     Int              @default(0) @map("mismatch_count")
+  totalDebt         BigInt           @default(0) @map("total_debt")
+  totalResidentDebt BigInt           @default(0) @map("total_resident_debt")
+  totalOwnerDebt    BigInt           @default(0) @map("total_owner_debt")
+  totalPenalty      BigInt           @default(0) @map("total_penalty")
+  importedAt        DateTime         @default(now()) @map("imported_at") @db.Timestamptz(3)
+
+  building Building         @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  records  UnitDebtRecord[]
+
+  @@map("debt_snapshots")
+}
+
+model UnitDebtRecord {
+  id              String         @id @default(uuid()) @db.Uuid
+  snapshotId      String         @map("snapshot_id") @db.Uuid
+  unitId          String?        @map("unit_id") @db.Uuid
+  unitLabel       String         @map("unit_label")
+  unitNumber      String         @map("unit_number")
+  residentName    String?        @map("resident_name")
+  ownerName       String?        @map("owner_name")
+  residentDebt    BigInt         @default(0) @map("resident_debt")
+  residentPenalty BigInt         @default(0) @map("resident_penalty")
+  ownerDebt       BigInt         @default(0) @map("owner_debt")
+  ownerPenalty    BigInt         @default(0) @map("owner_penalty")
+  totalDebt       BigInt         @default(0) @map("total_debt")
+  itemsSum        BigInt         @default(0) @map("items_sum")
+  discrepancy     BigInt         @default(0)
+
+  snapshot DebtSnapshot   @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  unit     Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  items    UnitDebtItem[]
+
+  @@index([snapshotId])
+  @@index([unitNumber])
+  @@map("unit_debt_records")
+}
+
+model UnitDebtItem {
+  id              String         @id @default(uuid()) @db.Uuid
+  debtRecordId    String         @map("debt_record_id") @db.Uuid
+  title           String
+  residentDebt    BigInt         @default(0) @map("resident_debt")
+  residentPenalty BigInt         @default(0) @map("resident_penalty")
+  ownerDebt       BigInt         @default(0) @map("owner_debt")
+  ownerPenalty    BigInt         @default(0) @map("owner_penalty")
+  detailTotal     BigInt         @default(0) @map("detail_total")
+  sortOrder       Int            @default(0) @map("sort_order")
+
+  debtRecord UnitDebtRecord @relation(fields: [debtRecordId], references: [id], onDelete: Cascade)
+
+  @@index([debtRecordId, sortOrder])
+  @@map("unit_debt_items")
 }

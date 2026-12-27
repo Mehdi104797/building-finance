@@ -157,6 +157,7 @@ export const dataResetService = {
           })
         }
         await tx.auditLog.deleteMany({})
+        await tx.debtSnapshot.deleteMany({ where: { buildingId: building.id } })
         await tx.building.update({
           where: { id: building.id },
           data: { unitsCount: 0 }
