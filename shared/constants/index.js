@@ -178,7 +178,6 @@ export const NAV_ITEMS = [
   { label: 'حساب‌ها', to: '/accounts', icon: 'i-lucide-landmark' },
   { label: 'گردش مالی', to: '/transactions', icon: 'i-lucide-arrow-left-right' },
   { label: 'گزارش‌ها', to: '/reports', icon: 'i-lucide-bar-chart-3' },
-  { label: 'تعمیرات', to: '/maintenance', icon: 'i-lucide-wrench' },
   { label: 'دفترچه مدیریت', to: '/notes', icon: 'i-lucide-notebook-pen' },
   { label: 'ورود اطلاعات', to: '/imports', icon: 'i-lucide-file-spreadsheet' },
   { label: 'پشتیبان‌گیری', to: '/backups', icon: 'i-lucide-database-backup' },
