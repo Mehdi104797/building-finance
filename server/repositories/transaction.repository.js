@@ -7,6 +7,7 @@ export const transactionRepository = {
     sourceType = null,
     status = null,
     fiscalPeriodId = null,
+    fiscalPeriodIds = null,
     accountId = null,
     categoryId = null,
     unitId = null,
@@ -24,7 +25,9 @@ export const transactionRepository = {
       ...(type ? { type } : {}),
       ...(sourceType ? { sourceType } : {}),
       ...(status ? { status } : {}),
-      ...(fiscalPeriodId ? { fiscalPeriodId } : {}),
+      ...(fiscalPeriodIds?.length
+        ? { fiscalPeriodId: { in: fiscalPeriodIds } }
+        : (fiscalPeriodId ? { fiscalPeriodId } : {})),
       ...(accountId ? { accountId } : {}),
       ...(categoryId ? { categoryId } : {}),
       ...(unitId ? { unitId } : {}),

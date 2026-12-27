@@ -6,15 +6,18 @@ const api = useApi()
 const route = useRoute()
 
 const statusFilter = ref('ALL')
+const selectedPeriodIds = ref([])
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     type: 'EXPENSE',
     status: statusFilter.value !== 'ALL' ? statusFilter.value : undefined,
+    fiscalPeriodIds: selectedPeriodIds.value.length > 0 ? selectedPeriodIds.value.join(',') : undefined,
     pageSize: 100
   }))
 })
 const { data: catsRes, refresh: refreshCategories } = await useFetch('/api/categories', { query: { type: 'EXPENSE' } })
 const { data: accountsRes } = await useFetch('/api/accounts')
+const { data: periodsRes } = await useFetch('/api/periods')
 const { data: unitsRes } = await useFetch('/api/units', { query: { pageSize: 200 } })
 const { data: buildingRes } = await useFetch('/api/building')
 
@@ -218,6 +221,7 @@ async function submitExternalReceipt() {
     </SharedPageHeader>
 
     <div class="flex flex-wrap items-center gap-3">
+      <SharedPeriodMultiFilter v-model="selectedPeriodIds" :periods="periodsRes?.data || []" />
       <USelect v-model="statusFilter" :items="[{ label: 'همه وضعیت‌ها', value: 'ALL' }, ...statusItems]" class="w-48" />
       <UButton icon="i-lucide-tags" color="neutral" variant="outline" size="sm" @click="categoryModalOpen = true">
         مدیریت دسته‌بندی‌ها

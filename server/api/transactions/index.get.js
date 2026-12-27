@@ -8,12 +8,17 @@ export default defineEventHandler((event) => handleApiRequest(event, async () =>
   const { page, pageSize, search } = paginationQuerySchema.parse(q)
   const building = await getPrimaryBuildingOrThrow()
 
+  const fiscalPeriodIds = q.fiscalPeriodIds
+    ? String(q.fiscalPeriodIds).split(',').map((s) => s.trim()).filter(Boolean)
+    : null
+
   const result = await transactionRepository.findMany({
     buildingId: building.id,
     type: q.type || null,
     sourceType: q.sourceType || null,
     status: q.status || null,
     fiscalPeriodId: q.fiscalPeriodId || null,
+    fiscalPeriodIds,
     accountId: q.accountId || null,
     categoryId: q.categoryId || null,
     unitId: q.unitId || null,

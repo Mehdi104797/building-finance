@@ -4,6 +4,7 @@ import { formatCardNumber, detectBankNameByCard } from '#shared/utils/bank-card.
 
 const api = useApi()
 const route = useRoute()
+const activeTab = ref(route.query.tab === 'payees' ? 'payees' : 'units')
 
 const search = ref('')
 const unitFilter = ref(route.query.unitId ? String(route.query.unitId) : 'ALL')
@@ -156,18 +157,45 @@ async function deleteCard(card) {
 <template>
   <div class="space-y-5">
     <SharedPageHeader
-      title="کارت‌های بانکی واحدها"
-      description="تعریف چندین کارت بانکی برای هر واحد — با تفکیک کامل کارت‌های مالک و کارت‌های ساکن"
+      title="کارت‌های بانکی"
+      description="مدیریت کارت‌های بانکی واحدها (مالک و ساکن) و کارت‌های هزینه و پرسنل (با گزارش کامل پرداختی‌ها)"
     >
       <template #actions>
-        <UButton color="neutral" variant="outline" icon="i-lucide-file-spreadsheet" @click="excelModalOpen = true">
-          افزودن از اکسل صورت‌حساب
-        </UButton>
-        <UButton color="primary" icon="i-lucide-plus" @click="openCreate()">
-          افزودن کارت بانکی
-        </UButton>
+        <template v-if="activeTab === 'units'">
+          <UButton color="neutral" variant="outline" icon="i-lucide-file-spreadsheet" @click="excelModalOpen = true">
+            افزودن از اکسل صورت‌حساب
+          </UButton>
+          <UButton color="primary" icon="i-lucide-plus" @click="openCreate()">
+            افزودن کارت بانکی
+          </UButton>
+        </template>
       </template>
     </SharedPageHeader>
+
+    <div class="flex gap-2 border-b border-slate-200 pb-3">
+      <UButton
+        :color="activeTab === 'units' ? 'primary' : 'neutral'"
+        :variant="activeTab === 'units' ? 'solid' : 'outline'"
+        size="sm"
+        icon="i-lucide-building-2"
+        @click="activeTab = 'units'"
+      >
+        کارت‌های واحدها (واریزی)
+      </UButton>
+      <UButton
+        :color="activeTab === 'payees' ? 'primary' : 'neutral'"
+        :variant="activeTab === 'payees' ? 'solid' : 'outline'"
+        size="sm"
+        icon="i-lucide-wallet-cards"
+        @click="activeTab = 'payees'"
+      >
+        کارت‌های هزینه و پرسنل
+      </UButton>
+    </div>
+
+    <UnitCardsExpensePayeesTab v-if="activeTab === 'payees'" />
+
+    <template v-else>
 
     <UAlert v-if="errorMsg && !modalOpen" color="error" :title="errorMsg" />
 
@@ -286,6 +314,7 @@ async function deleteCard(card) {
         </div>
       </div>
     </div>
+    </template>
 
     <UModal v-model:open="modalOpen" :title="editingId ? 'ویرایش کارت بانکی' : 'افزودن کارت بانکی جدید'">
       <template #body>

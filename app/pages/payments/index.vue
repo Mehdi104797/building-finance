@@ -7,13 +7,13 @@ const route = useRoute()
 
 const missingOnly = ref(false)
 const unitFilter = ref('ALL')
-const periodFilter = ref('ALL')
+const selectedPeriodIds = ref([])
 
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     sourceType: 'UNIT_PAYMENT',
     unitId: unitFilter.value !== 'ALL' ? unitFilter.value : undefined,
-    fiscalPeriodId: periodFilter.value !== 'ALL' ? periodFilter.value : undefined,
+    fiscalPeriodIds: selectedPeriodIds.value.length > 0 ? selectedPeriodIds.value.join(',') : undefined,
     missingReceipt: missingOnly.value ? 'true' : undefined,
     pageSize: 100
   }))
@@ -134,7 +134,7 @@ async function issueReceiptFor(payment) {
     <UAlert v-if="errorMsg && !modalOpen" color="error" :title="errorMsg" />
 
     <div class="flex flex-wrap items-center gap-3">
-      <USelect v-model="periodFilter" :items="[{ label: 'همه ماه‌ها', value: 'ALL' }, ...periodItems]" class="w-44" />
+      <SharedPeriodMultiFilter v-model="selectedPeriodIds" :periods="periodsRes?.data || []" />
       <USelect v-model="unitFilter" :items="[{ label: 'همه واحدها', value: 'ALL' }, ...unitItems]" class="w-48" />
       <UCheckbox v-model="missingOnly" label="فقط واریزی‌های فاقد رسید" />
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />

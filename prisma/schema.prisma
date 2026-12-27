@@ -179,6 +179,7 @@ model Building {
   managementNotes   ManagementNote[]
   importantContacts ImportantContact[]
   debtSnapshots     DebtSnapshot[]
+  expensePayees     ExpensePayee[]
 
   @@map("buildings")
 }
@@ -348,8 +349,9 @@ model FinancialCategory {
   updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt  DateTime?    @map("deleted_at") @db.Timestamptz(3)
 
-  building     Building      @relation(fields: [buildingId], references: [id], onDelete: Restrict)
-  transactions Transaction[]
+  building      Building       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  transactions  Transaction[]
+  expensePayees ExpensePayee[]
 
   @@index([buildingId, type, isActive])
   @@map("financial_categories")
@@ -382,6 +384,7 @@ model Transaction {
   trackingNumber        String?               @map("tracking_number")
   title                 String
   description           String?
+  expensePayeeId        String?               @map("expense_payee_id") @db.Uuid
   maintenanceTaskId     String?               @map("maintenance_task_id") @db.Uuid
   correctsTransactionId String?               @map("corrects_transaction_id") @db.Uuid
   importBatchId         String?               @map("import_batch_id") @db.Uuid
@@ -398,6 +401,7 @@ model Transaction {
   category            FinancialCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   unit                Unit?                 @relation(fields: [unitId], references: [id], onDelete: Restrict)
   person              Person?               @relation(fields: [personId], references: [id], onDelete: SetNull)
+  expensePayee        ExpensePayee?         @relation(fields: [expensePayeeId], references: [id], onDelete: SetNull)
   maintenanceTask     MaintenanceTask?      @relation(fields: [maintenanceTaskId], references: [id], onDelete: SetNull)
   correctsTransaction Transaction?          @relation("TransactionCorrection", fields: [correctsTransactionId], references: [id], onDelete: SetNull)
   correctedBy         Transaction[]         @relation("TransactionCorrection")
@@ -967,4 +971,34 @@ model UnitDebtItem {
 
   @@index([debtRecordId, sortOrder])
   @@map("unit_debt_items")
+}
+
+// ==========================================
+// کارت‌های هزینه و دریافت‌کنندگان (پرسنل، سرویس‌کاران، پیمانکاران)
+// ==========================================
+
+model ExpensePayee {
+  id                String    @id @default(uuid()) @db.Uuid
+  buildingId        String    @map("building_id") @db.Uuid
+  name              String
+  roleTitle         String?   @map("role_title")
+  defaultCategoryId String?   @map("default_category_id") @db.Uuid
+  cardNumber        String?   @map("card_number")
+  iban              String?
+  accountNumber     String?   @map("account_number")
+  bankName          String?   @map("bank_name")
+  phone             String?
+  description       String?
+  isActive          Boolean   @default(true) @map("is_active")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  building        Building           @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  defaultCategory FinancialCategory? @relation(fields: [defaultCategoryId], references: [id], onDelete: SetNull)
+  transactions    Transaction[]
+
+  @@index([buildingId, cardNumber])
+  @@index([buildingId, accountNumber])
+  @@map("expense_payees")
 }

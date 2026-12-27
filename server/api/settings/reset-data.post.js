@@ -3,14 +3,7 @@ import { handleApiRequest, okResponse, AppError } from '../../utils/errors.js'
 import { dataResetService, RESET_SCOPES } from '../../services/data-reset.service.js'
 
 const resetSchema = z.object({
-  scope: z.enum([
-    RESET_SCOPES.BANK_STATEMENTS,
-    RESET_SCOPES.TRANSACTIONS,
-    RESET_SCOPES.CARDS,
-    RESET_SCOPES.UNITS,
-    RESET_SCOPES.NOTES_MAINTENANCE,
-    RESET_SCOPES.ALL_OPERATIONAL
-  ]),
+  scope: z.enum(Object.values(RESET_SCOPES)),
   confirmationText: z.string().trim(),
   resetAccountBalances: z.boolean().optional().default(false)
 })

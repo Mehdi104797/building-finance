@@ -280,7 +280,7 @@ export const expenseImportService = {
     const building = await getPrimaryBuildingOrThrow()
 
     const fingerprints = parsed.rows.map((r) => r.fingerprint)
-    const [savedEntries, categories] = await Promise.all([
+    const [savedEntries, categories, payees] = await Promise.all([
       prisma.bankStatementEntry.findMany({
         where: { fingerprint: { in: fingerprints } },
         select: { fingerprint: true, transactionId: true }
@@ -288,21 +288,36 @@ export const expenseImportService = {
       prisma.financialCategory.findMany({
         where: { buildingId: building.id, type: 'EXPENSE', deletedAt: null },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }]
+      }),
+      prisma.expensePayee.findMany({
+        where: { buildingId: building.id, deletedAt: null }
       })
     ])
 
     const savedSet = new Set(savedEntries.map((e) => e.fingerprint))
     const catByCode = new Map(categories.filter((c) => c.code).map((c) => [c.code, c.id]))
     const fallbackCatId = catByCode.get('EXP_OTHER') || categories[0]?.id || ''
+    const payeeByCard = new Map()
+    const payeeByAccount = new Map()
+    for (const p of payees) {
+      if (p.cardNumber) payeeByCard.set(p.cardNumber, p)
+      if (p.accountNumber) payeeByAccount.set(p.accountNumber, p)
+    }
 
     const rows = parsed.rows.map((r) => {
       const alreadySaved = savedSet.has(r.fingerprint)
+      const matchedPayee = (r.destinationCard && payeeByCard.get(r.destinationCard))
+        || (r.destinationAccount && payeeByAccount.get(r.destinationAccount))
+        || null
       return {
         ...r,
         alreadySaved,
-        title: r.suggestedTitle || '',
-        categoryId: catByCode.get(r.suggestedCategoryCode) || fallbackCatId,
-        counterpartyName: r.suggestedCounterparty || '',
+        title: r.suggestedTitle || matchedPayee?.roleTitle || '',
+        categoryId: matchedPayee?.defaultCategoryId || catByCode.get(r.suggestedCategoryCode) || fallbackCatId,
+        counterpartyName: matchedPayee?.name || r.suggestedCounterparty || '',
+        expensePayeeId: matchedPayee?.id || null,
+        matchedPayeeName: matchedPayee?.name || '',
+        savePayeeCard: false,
         paymentMethod: r.suggestedPaymentMethod || 'BANK_TRANSFER',
         note: '',
         selected: !alreadySaved
@@ -354,6 +369,36 @@ export const expenseImportService = {
         if (row.payId) descriptionParts.push(`شناسه پرداخت: ${row.payId}`)
         if (row.rawDescription) descriptionParts.push(`شرح بانک: ${row.rawDescription}`)
 
+        let finalPayeeId = row.expensePayeeId || null
+        if (!finalPayeeId && row.savePayeeCard && (row.destinationCard || row.destinationAccount)) {
+          const existingPayee = await tx.expensePayee.findFirst({
+            where: {
+              buildingId: building.id,
+              deletedAt: null,
+              OR: [
+                ...(row.destinationCard ? [{ cardNumber: row.destinationCard }] : []),
+                ...(row.destinationAccount ? [{ accountNumber: row.destinationAccount }] : [])
+              ]
+            }
+          })
+          if (existingPayee) {
+            finalPayeeId = existingPayee.id
+          } else {
+            const newPayee = await tx.expensePayee.create({
+              data: {
+                buildingId: building.id,
+                name: row.counterpartyName?.trim() || row.title.trim(),
+                roleTitle: row.title.trim(),
+                defaultCategoryId: row.categoryId || null,
+                cardNumber: row.destinationCard || null,
+                accountNumber: row.destinationAccount || null,
+                description: 'ثبت‌شده از اکسل صورت‌حساب بانک'
+              }
+            })
+            finalPayeeId = newPayee.id
+          }
+        }
+
         const expenseTx = await tx.transaction.create({
           data: {
             buildingId: building.id,
@@ -370,6 +415,7 @@ export const expenseImportService = {
             fiscalPeriodId: period.id,
             accountId: account.id,
             categoryId: row.categoryId,
+            expensePayeeId: finalPayeeId,
             counterpartyName: row.counterpartyName?.trim() || null,
             paymentMethod: row.paymentMethod || 'BANK_TRANSFER',
             trackingNumber: row.trackingCode || null,

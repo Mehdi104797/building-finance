@@ -5,13 +5,13 @@ import { formatJalali } from '#shared/utils/jalali.js'
 const api = useApi()
 const route = useRoute()
 
-const periodFilter = ref('ALL')
+const selectedPeriodIds = ref([])
 const sourceFilter = ref('MISC_INCOME')
 
 const { data: txRes, pending, refresh } = await useFetch('/api/transactions', {
   query: computed(() => ({
     type: 'INCOME',
-    fiscalPeriodId: periodFilter.value !== 'ALL' ? periodFilter.value : undefined,
+    fiscalPeriodIds: selectedPeriodIds.value.length > 0 ? selectedPeriodIds.value.join(',') : undefined,
     sourceType: sourceFilter.value !== 'ALL' ? sourceFilter.value : undefined,
     pageSize: 100
   }))
@@ -97,7 +97,7 @@ async function submitIncome() {
     />
 
     <div class="flex flex-wrap items-center gap-3">
-      <USelect v-model="periodFilter" :items="[{ label: 'همه ماه‌ها', value: 'ALL' }, ...periodItems]" class="w-44" />
+      <SharedPeriodMultiFilter v-model="selectedPeriodIds" :periods="periodsRes?.data || []" />
       <USelect v-model="sourceFilter" :items="sourceItems" class="w-48" />
       <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="pending" @click="refresh" />
     </div>

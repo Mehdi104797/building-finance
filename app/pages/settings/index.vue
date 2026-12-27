@@ -15,39 +15,81 @@ const resetting = ref(false)
 
 const resetOptions = [
   {
+    scope: 'PAYMENTS_ONLY',
+    title: 'فقط واریزی‌های واحدها',
+    desc: 'فقط تراکنش‌های واریزی واحدها (و رسیدهای متصل) را حذف می‌کند؛ هزینه‌ها و سایر درآمدها باقی می‌مانند.',
+    statKey: 'paymentsCount',
+    statLabel: 'واریزی'
+  },
+  {
+    scope: 'EXPENSES_ONLY',
+    title: 'فقط هزینه‌های ساختمان',
+    desc: 'فقط تراکنش‌های هزینه (و رسیدهای متصل) را حذف می‌کند؛ واریزی‌ها و درآمدها باقی می‌مانند.',
+    statKey: 'expensesCount',
+    statLabel: 'هزینه'
+  },
+  {
+    scope: 'INCOMES_ONLY',
+    title: 'فقط سایر درآمدها',
+    desc: 'فقط درآمدهای متفرقه (درآمدهای غیرواریزی واحد) را حذف می‌کند.',
+    statKey: 'incomesCount',
+    statLabel: 'درآمد'
+  },
+  {
+    scope: 'RECEIPTS_ONLY',
+    title: 'فقط رسیدها و فایل‌های پیوست',
+    desc: 'فقط رسیدهای داخلی/خارجی و فایل‌های ذخیره شده در storage را حذف می‌کند؛ تراکنش‌ها دست‌نخورده می‌مانند.',
+    statKey: 'receiptsCount',
+    statLabel: 'رسید'
+  },
+  {
     scope: 'BANK_STATEMENTS',
-    title: 'حذف سابقه اکسل‌های بانک',
-    desc: 'فقط سابقه ردیف‌های اکسل صورت‌حساب بانکی را پاک می‌کند تا بتوانید همان فایل را دوباره آزمایش یا وارد کنید (واریزی‌ها و کارت‌های ثبت‌شده باقی می‌مانند).',
+    title: 'فقط سابقه اکسل‌های بانک',
+    desc: 'فقط سابقه ردیف‌های اکسل صورت‌حساب بانکی را پاک می‌کند تا بتوانید همان فایل را دوباره آزمایش یا وارد کنید.',
     statKey: 'bankEntriesCount',
-    statLabel: 'ردیف صورت‌حساب'
+    statLabel: 'ردیف اکسل'
   },
   {
-    scope: 'CARDS',
-    title: 'حذف کارت‌های بانکی و اشخاص',
-    desc: 'تمام شماره‌کارت‌های ثبت‌شده برای واحدها و لیست اشخاص را حذف می‌کند (واحدها و تراکنش‌ها باقی می‌مانند).',
-    statKey: 'cardsCount',
-    statLabel: 'کارت بانکی'
+    scope: 'UNIT_CARDS_ONLY',
+    title: 'فقط کارت‌های بانکی واحدها',
+    desc: 'تمام شماره‌کارت‌های ثبت‌شده برای مالکین و ساکنین واحدها را حذف می‌کند.',
+    statKey: 'unitCardsCount',
+    statLabel: 'کارت واحد'
   },
   {
-    scope: 'TRANSACTIONS',
-    title: 'حذف تمام تراکنش‌ها و رسیدها',
-    desc: 'تمامی واریزی‌ها، هزینه‌ها، درآمدها، انتقال‌ها، رسیدهای داخلی/خارجی و فایل‌های آن‌ها و سابقه اکسل را پاک می‌کند (واحدها، کارت‌ها و حساب‌ها حفظ می‌شوند).',
-    statKey: 'transactionsCount',
-    statLabel: 'تراکنش'
+    scope: 'EXPENSE_PAYEES_ONLY',
+    title: 'فقط کارت‌های هزینه و پرسنل',
+    desc: 'کارت‌های ثبت‌شده برای پرسنل، نگهبان‌ها و پیمانکاران را حذف می‌کند (تراکنش‌های هزینه حفظ می‌شوند).',
+    statKey: 'expensePayeesCount',
+    statLabel: 'کارت هزینه'
   },
   {
-    scope: 'UNITS',
-    title: 'حذف واحدها و کارت‌های بانکی',
+    scope: 'UNITS_ONLY',
+    title: 'فقط واحدها',
     desc: 'تمامی واحدها و کارت‌های بانکی متصل به آن‌ها را حذف می‌کند.',
     statKey: 'unitsCount',
     statLabel: 'واحد'
   },
   {
-    scope: 'NOTES_MAINTENANCE',
-    title: 'حذف یادداشت‌ها و شماره‌های مهم',
-    desc: 'یادداشت‌های مدیریتی، چک‌لیست‌ها و شماره‌های مهم ساختمان را پاک می‌کند.',
+    scope: 'DEBTS_ONLY',
+    title: 'فقط پرونده بدهی‌های آپارتمانا',
+    desc: 'آخرین فایل بدهی واحدها و ریز اقلام آن را حذف می‌کند.',
+    statKey: 'debtsCount',
+    statLabel: 'واحد بدهکار'
+  },
+  {
+    scope: 'NOTES_ONLY',
+    title: 'فقط یادداشت‌ها و چک‌لیست‌ها',
+    desc: 'فقط یادداشت‌های مدیریتی و چک‌لیست‌ها را پاک می‌کند.',
     statKey: 'notesCount',
     statLabel: 'یادداشت'
+  },
+  {
+    scope: 'CONTACTS_ONLY',
+    title: 'فقط شماره‌های مهم ساختمان',
+    desc: 'فقط لیست شماره‌های تماس مهم (نگهبان، هیئت‌مدیره، تأسیسات و...) را پاک می‌کند.',
+    statKey: 'contactsCount',
+    statLabel: 'شماره تماس'
   }
 ]
 
@@ -273,25 +315,6 @@ async function uploadAsset(kind, event) {
         </UButton>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
-        <div class="rounded-xl border border-slate-200 bg-white p-3">
-          <div class="text-slate-700">واحدها</div>
-          <div class="mt-1 text-base font-bold tabular-nums">{{ stats.unitsCount ?? 0 }}</div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white p-3">
-          <div class="text-slate-700">کارت‌های بانکی</div>
-          <div class="mt-1 text-base font-bold tabular-nums">{{ stats.cardsCount ?? 0 }}</div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white p-3">
-          <div class="text-slate-700">تراکنش‌ها / رسیدها</div>
-          <div class="mt-1 text-base font-bold tabular-nums">{{ stats.transactionsCount ?? 0 }} / {{ stats.receiptsCount ?? 0 }}</div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white p-3">
-          <div class="text-slate-700">سابقه اکسل / یادداشت</div>
-          <div class="mt-1 text-base font-bold tabular-nums">{{ stats.bankEntriesCount ?? 0 }} / {{ stats.notesCount ?? 0 }}</div>
-        </div>
-      </div>
-
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div
           v-for="opt in resetOptions"
@@ -299,10 +322,23 @@ async function uploadAsset(kind, event) {
           class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
         >
           <div class="space-y-1">
-            <div class="text-xs font-bold text-slate-900">{{ opt.title }}</div>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <span>{{ opt.title }}</span>
+              <UBadge size="xs" color="neutral" variant="subtle" class="tabular-nums">
+                {{ stats[opt.statKey] ?? 0 }} {{ opt.statLabel }}
+              </UBadge>
+            </div>
             <p class="text-[11px] leading-5 text-slate-700">{{ opt.desc }}</p>
           </div>
-          <UButton color="error" variant="soft" size="xs" icon="i-lucide-trash-2" class="shrink-0" @click="openResetModal(opt)">
+          <UButton
+            color="error"
+            variant="soft"
+            size="xs"
+            icon="i-lucide-trash-2"
+            class="shrink-0"
+            :disabled="(stats[opt.statKey] ?? 0) === 0"
+            @click="openResetModal(opt)"
+          >
             حذف
           </UButton>
         </div>

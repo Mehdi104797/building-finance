@@ -140,7 +140,9 @@ async function confirmAndSave() {
         categoryId: r.categoryId,
         counterpartyName: r.counterpartyName || '',
         paymentMethod: r.paymentMethod || 'BANK_TRANSFER',
-        note: r.note || ''
+        note: r.note || '',
+        expensePayeeId: r.expensePayeeId || null,
+        savePayeeCard: Boolean(r.savePayeeCard)
       }))
     })
     commitResult.value = res.data
@@ -274,7 +276,17 @@ async function confirmAndSave() {
                   <USelect v-model="r.categoryId" :items="catItems" size="xs" :disabled="r.alreadySaved" class="w-full" />
                 </td>
                 <td class="px-2 py-2 align-top min-w-36">
-                  <UInput v-model="r.counterpartyName" size="xs" placeholder="مثلاً آقای ..." :disabled="r.alreadySaved" class="w-full" />
+                  <div class="space-y-1">
+                    <UInput v-model="r.counterpartyName" size="xs" placeholder="مثلاً آقای ..." :disabled="r.alreadySaved" class="w-full" />
+                    <div v-if="r.matchedPayeeName" class="text-[10px] font-medium text-teal-700">
+                      شناسایی‌شده: {{ r.matchedPayeeName }}
+                    </div>
+                    <UCheckbox
+                      v-else-if="(r.destinationCard || r.destinationAccount) && !r.alreadySaved"
+                      v-model="r.savePayeeCard"
+                      label="ذخیره کارت هزینه"
+                    />
+                  </div>
                 </td>
                 <td class="px-2 py-2 align-top min-w-36">
                   <UInput v-model="r.note" size="xs" placeholder="اختیاری" :disabled="r.alreadySaved" class="w-full" />

@@ -22,7 +22,9 @@ const rowSchema = z.object({
   categoryId: uuidSchema,
   counterpartyName: z.string().max(200).optional().default(''),
   paymentMethod: z.enum(['CASH', 'CARD_TO_CARD', 'BANK_TRANSFER', 'OTHER']).default('BANK_TRANSFER'),
-  note: z.string().max(500).optional().default('')
+  note: z.string().max(500).optional().default(''),
+  expensePayeeId: uuidSchema.nullable().optional(),
+  savePayeeCard: z.boolean().optional().default(false)
 })
 
 const commitSchema = z.object({
